@@ -1,0 +1,37 @@
+# Awesome Tech Book Notes
+
+一个持续更新的技术学习与实践笔记仓库，主要记录 AI 基础设施、AIOps、可观测性、云原生和后端工程相关知识。
+
+这里不仅整理书籍阅读笔记，也沉淀概念解释、架构分析、运维排障思路和可复现实验。
+
+## 内容目录
+
+| 目录 | 内容 |
+|---|---|
+| AI | 大模型基础、推理服务、模型路由、Agent 与 RAG |
+| AIOps | 告警治理、根因分析、自动化运维 |
+| Observability | OpenTelemetry、Prometheus、Grafana |
+| Cloud-Native | Kubernetes、容器、服务部署与调度 |
+| Backend | Python、FastAPI、Java、Redis |
+| Architecture | 分布式系统、系统设计与架构模式 |
+| Books | 技术书籍阅读摘要与思考 |
+
+## 学习路线
+
+1. 基础设施：Linux、网络、容器、Kubernetes。
+2. 可观测性：Metrics、Logs、Traces。
+3. AI 推理平台：负载均衡、Router、Worker、GPU、KV Cache。
+4. AIOps：告警治理、SOP、根因分析。
+5. 工程实践：Python、FastAPI 和自动化工具。
+
+## 笔记约定
+
+- 使用自己的语言解释技术概念。
+- 尽可能提供原理、应用场景和运维实践。
+- 区分已验证事实与个人推测。
+- 引用外部资料时注明来源。
+- 不提交真实凭据、内部地址或敏感业务数据。
+
+## 项目目标
+
+持续沉淀可复用的技术知识，将学习过程转化为文档、实验和开源实践。
