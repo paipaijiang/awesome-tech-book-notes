@@ -13,6 +13,7 @@
 | Observability | OpenTelemetry、Prometheus、Grafana |
 | Cloud-Native | Kubernetes、容器、服务部署与调度 |
 | Backend | Python、FastAPI、Java、Redis |
+| Python 自动化运维 | Python 巡检脚本、自动化测试与运维工具 |
 | Architecture | 分布式系统、系统设计与架构模式 |
 | Books | 技术书籍阅读摘要与思考 |
 
