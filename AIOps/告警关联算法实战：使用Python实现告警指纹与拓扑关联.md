@@ -44,7 +44,7 @@
 
 处理流程：
 
-\`\`\`mermaid
+```mermaid
 flowchart TD
     A[收到一条新告警] --> B[标准化告警字段]
     B --> C[生成告警指纹]
@@ -56,7 +56,7 @@ flowchart TD
     G -- 否 --> I[创建新事件]
     H --> J[记录关联理由和分数]
     I --> J
-\`\`\`
+```
 
 这里有一个重要原则：**先用规则产生可解释结果，再考虑是否需要模型辅助。** 第一版不需要让 LLM 自己猜哪些告警有关。
 
@@ -64,20 +64,20 @@ flowchart TD
 
 创建一个目录，例如：
 
-\`\`\`text
+```text
 alert-correlation-demo/
 ├── correlation.py
 ├── test_correlation.py
 └── README.md
-\`\`\`
+```
 
 需要 Python 3.10 或更高版本。本文只使用 Python 标准库，不需要安装第三方依赖。
 
 在终端进入目录后运行：
 
-\`\`\`bash
+```bash
 python --version
-\`\`\`
+```
 
 确认 Python 版本后，再创建下面的代码文件。
 
@@ -87,9 +87,9 @@ python --version
 
 先把数据转换成统一结构。
 
-在 \`correlation.py\` 中写入：
+在 `correlation.py` 中写入：
 
-\`\`\`python
+```python
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Optional
@@ -119,19 +119,19 @@ class Incident:
     last_seen_at: Optional[datetime] = None
     status: str = "OPEN"
     relations: list[dict] = field(default_factory=list)
-\`\`\`
+```
 
 逐个解释：
 
-- \`alert_id\`：告警唯一编号，用于区分每一条告警。
-- \`app\`：应用标识，例如 order-api。
-- \`resource\`：具体资源，例如某台主机、某个容器或某个实例。
-- \`alert_name\`：标准化后的告警名称。
-- \`description\`：告警描述，主要用于展示和辅助判断。
-- \`severity\`：告警级别，例如 warning、critical。
-- \`starts_at\`：告警开始时间。
-- \`fingerprint\`：告警指纹，后面生成。
-- \`Incident\`：事件对象，保存事件包含的应用、告警、时间和关联理由。
+- `alert_id`：告警唯一编号，用于区分每一条告警。
+- `app`：应用标识，例如 order-api。
+- `resource`：具体资源，例如某台主机、某个容器或某个实例。
+- `alert_name`：标准化后的告警名称。
+- `description`：告警描述，主要用于展示和辅助判断。
+- `severity`：告警级别，例如 warning、critical。
+- `starts_at`：告警开始时间。
+- `fingerprint`：告警指纹，后面生成。
+- `Incident`：事件对象，保存事件包含的应用、告警、时间和关联理由。
 
 为什么用统一结构？因为以后接 Prometheus、CAT 或其他监控平台时，只需要分别编写数据适配器，把原始数据转换成 Alert，关联算法本身不必跟着每个接口变化。
 
@@ -162,9 +162,9 @@ class Incident:
 
 ### 5.2 编写指纹函数
 
-继续在 \`correlation.py\` 中添加：
+继续在 `correlation.py` 中添加：
 
-\`\`\`python
+```python
 def make_fingerprint(alert: Alert) -> str:
     parts = [
         alert.app.strip().lower(),
@@ -182,11 +182,11 @@ def make_type_fingerprint(alert: Alert) -> str:
     ]
     raw = "|".join(parts)
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
-\`\`\`
+```
 
 调用方式：
 
-\`\`\`python
+```python
 alert = Alert(
     alert_id="A001",
     app="order-api",
@@ -199,7 +199,7 @@ alert = Alert(
 
 print(make_fingerprint(alert))
 print(make_type_fingerprint(alert))
-\`\`\`
+```
 
 注意：指纹不是越复杂越好。第一版应优先选稳定字段。不要把告警发生时间、当前 CPU 数值、动态错误文本等容易变化的字段直接放进指纹，否则同一种告警每次都会得到不同指纹。
 
@@ -218,7 +218,7 @@ print(make_type_fingerprint(alert))
 
 定义一个时间窗口，例如 10 分钟：
 
-\`\`\`python
+```python
 def within_time_window(
     alert_time: datetime,
     incident_last_seen: datetime,
@@ -226,7 +226,7 @@ def within_time_window(
 ) -> bool:
     delta = abs(alert_time - incident_last_seen)
     return delta <= timedelta(minutes=window_minutes)
-\`\`\`
+```
 
 这里使用绝对时间差，是为了兼容迟到告警：某条告警可能由于采集或传输延迟，在另一条告警之后才到达，但它的实际发生时间更早。
 
@@ -243,7 +243,7 @@ def within_time_window(
 
 假设虚构的调用关系如下：
 
-\`\`\`text
+```text
 web-portal
     |
     v
@@ -251,13 +251,13 @@ order-api
     |
     v
 payment-api
-\`\`\`
+```
 
 如果 order-api 异常，调用它的 web-portal 可能出现请求失败；它调用的 payment-api 也可能出现超时或异常。具体方向要结合真实调用链判断，不能只因为两个应用在一张拓扑图上相邻就认定存在因果关系。
 
 第一版先用无向邻接关系做候选筛选：
 
-\`\`\`python
+```python
 class Topology:
     def __init__(self, edges: list[tuple[str, str]]):
         self.neighbors = defaultdict(set)
@@ -270,24 +270,24 @@ class Topology:
             app_a == app_b
             or app_b in self.neighbors.get(app_a, set())
         )
-\`\`\`
+```
 
 初始化：
 
-\`\`\`python
+```python
 topology = Topology([
     ("web-portal", "order-api"),
     ("order-api", "payment-api"),
     ("order-api", "inventory-api"),
 ])
-\`\`\`
+```
 
 验证：
 
-\`\`\`python
+```python
 print(topology.related("order-api", "payment-api"))  # True
 print(topology.related("order-api", "login-api"))    # False
-\`\`\`
+```
 
 这里是简化版拓扑。真实系统通常需要保存调用方向、调用类型、环境、集群、有效时间和数据来源。拓扑数据过期或不完整时，应把“没有查到关系”视为未知，而不是证明两个应用没有关系。
 
@@ -316,7 +316,7 @@ print(topology.related("order-api", "login-api"))    # False
 
 添加评分函数：
 
-\`\`\`python
+```python
 def score_alert_to_incident(
     alert: Alert,
     incident: Incident,
@@ -363,9 +363,9 @@ def score_alert_to_incident(
         reasons.append("时间间隔不超过 10 分钟")
 
     return score, reasons
-\`\`\`
+```
 
-为什么要返回 \`reasons\`？
+为什么要返回 `reasons`？
 
 因为运维人员不能只看到“关联分数 80”，还应该知道为什么是 80。可解释性可以帮助判断规则是否合理，也方便后续审计和调参。
 
@@ -375,7 +375,7 @@ def score_alert_to_incident(
 
 现在实现主流程。
 
-\`\`\`python
+```python
 class AlertCorrelationEngine:
     def __init__(
         self,
@@ -446,7 +446,7 @@ class AlertCorrelationEngine:
         })
         self.incidents.append(incident)
         return incident, "CREATED", 0, ["创建新事件"]
-\`\`\`
+```
 
 主流程做了什么？
 
@@ -461,9 +461,9 @@ class AlertCorrelationEngine:
 
 ## 十、完整运行示例
 
-在 \`correlation.py\` 最后添加：
+在 `correlation.py` 最后添加：
 
-\`\`\`python
+```python
 def parse_time(value: str) -> datetime:
     return datetime.fromisoformat(value)
 
@@ -523,26 +523,27 @@ def demo():
 
 if __name__ == "__main__":
     demo()
-\`\`\`
+```
 
 运行：
 
-\`\`\`bash
+```bash
 python correlation.py
-\`\`\`
+```
 
 你应该能看到类似这样的结果：
 
-\`\`\`text
+```text
 A001 -> INC-0001 | CREATED | score=0 | reasons=['创建新事件']
 A002 -> INC-0001 | JOINED | score=80 | reasons=[...]
-A003 -> INC-0001 | JOINED | score=35 | reasons=[...]
-A004 -> INC-0002 | CREATED | score=0 | reasons=['创建新事件']
+A003 -> INC-0002 | CREATED | score=0 | reasons=['创建新事件']
+A004 -> INC-0003 | CREATED | score=0 | reasons=['创建新事件']
 
 事件汇总：
-INC-0001: apps=['order-api', 'payment-api'], alerts=['A001', 'A002', 'A003']
-INC-0002: apps=['login-api'], alerts=['A004']
-\`\`\`
+INC-0001: apps=['order-api'], alerts=['A001', 'A002']
+INC-0002: apps=['payment-api'], alerts=['A003']
+INC-0003: apps=['login-api'], alerts=['A004']
+```
 
 说明：以上输出用于展示预期行为。按照本文当前代码，A003 与 order-api 有拓扑关系且时间接近，但分数为 25（拓扑 20 + 时间 5），低于阈值 45，因此它会创建新事件，而不是加入 INC-0001。为了避免示例输出与代码不一致，真正运行时应以程序打印结果为准。这个差异也提醒我们：阈值必须结合实际样本校准，不能为了让演示结果好看而随意改写输出。
 
@@ -550,9 +551,9 @@ INC-0002: apps=['login-api'], alerts=['A004']
 
 算法不能只靠“跑起来看着正常”。至少要测试关键边界。
 
-在 \`test_correlation.py\` 中写入：
+在 `test_correlation.py` 中写入：
 
-\`\`\`python
+```python
 import unittest
 from datetime import datetime, timedelta
 
@@ -609,13 +610,13 @@ class CorrelationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-\`\`\`
+```
 
 运行：
 
-\`\`\`bash
+```bash
 python -m unittest -v
-\`\`\`
+```
 
 这三个测试分别验证：
 - 相同应用、资源和告警名称能够生成相同指纹；
@@ -674,7 +675,7 @@ A 调用 B，只说明它们存在调用关系。A 的告警和 B 的告警同�
 
 可以把这套算法放在“告警接入”和“SOP/RCA 分析”之间：
 
-\`\`\`mermaid
+```mermaid
 flowchart TD
     A[Prometheus/告警接口] --> B[告警标准化]
     B --> C[去重与指纹]
@@ -687,7 +688,7 @@ flowchart TD
     G --> I
     H --> I
     I --> J[证据链与运维报告]
-\`\`\`
+```
 
 这意味着：
 - 告警关联负责回答“哪些告警可能属于同一次故障”；
@@ -718,11 +719,11 @@ flowchart TD
 
 **练习 2：增加环境字段**
 
-给 Alert 增加 \`environment\`，例如 test、uat、prod。要求不同环境的告警不能直接关联。
+给 Alert 增加 `environment`，例如 test、uat、prod。要求不同环境的告警不能直接关联。
 
 **练习 3：增加恢复告警**
 
-新增 \`status\` 或 \`ends_at\` 字段。告警恢复后更新事件状态，但不要因为单条告警恢复就立即关闭整个事件。
+新增 `status` 或 `ends_at` 字段。告警恢复后更新事件状态，但不要因为单条告警恢复就立即关闭整个事件。
 
 **练习 4：输出 JSON**
 
