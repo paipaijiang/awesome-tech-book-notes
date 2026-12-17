@@ -8,9 +8,9 @@
 
 | 目录 | 内容 |
 |---|---|
-| AI | 大模型基础、推理服务、模型路由、Agent 与 RAG |
+| AI | 大模型基础、推理服务、模型路由、Agent 与 RAG；[GPU 显存、算力与 Tensor Core 入门](AI/GPU显存算力与TensorCore入门.md) |
 | AIOps | 告警治理、根因分析、自动化运维 |
-| Observability | OpenTelemetry、Prometheus、Grafana |
+| Observability | OpenTelemetry、Prometheus、Grafana；[OpenTelemetry 入门与三类可观测性信号](Observability/OpenTelemetry入门与三类可观测性信号.md) |
 | Cloud-Native | Kubernetes、容器、服务部署与调度 |
 | Backend | Python、FastAPI、Java、Redis |
 | Python 自动化运维 | Python 巡检脚本、自动化测试与运维工具 |
