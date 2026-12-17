@@ -535,7 +535,7 @@ python correlation.py
 
 ```text
 A001 -> INC-0001 | CREATED | score=0 | reasons=['创建新事件']
-A002 -> INC-0001 | JOINED | score=80 | reasons=[...]
+A002 -> INC-0001 | JOINED | score=65 | reasons=[...]
 A003 -> INC-0002 | CREATED | score=0 | reasons=['创建新事件']
 A004 -> INC-0003 | CREATED | score=0 | reasons=['创建新事件']
 
