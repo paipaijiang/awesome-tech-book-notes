@@ -1,5 +1,6 @@
 import contextlib
 import io
+import math
 import unittest
 
 from SLO错误预算燃烧率计算 import (
@@ -50,6 +51,12 @@ class BurnRateTests(unittest.TestCase):
 
     def test_rejects_invalid_window_or_period(self):
         for window, period in ((0, 30), (-1, 30), (1, 0)):
+            with self.subTest(window=window, period=period):
+                with self.assertRaises(ValueError):
+                    calculate_budget_consumption_pct(1, window, period)
+
+    def test_rejects_non_finite_window_values(self):
+        for window, period in ((math.inf, 30), (1, math.nan)):
             with self.subTest(window=window, period=period):
                 with self.assertRaises(ValueError):
                     calculate_budget_consumption_pct(1, window, period)
