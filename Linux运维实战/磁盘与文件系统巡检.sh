@@ -38,16 +38,18 @@ done
 
 overall=0
 
+# 通过全局变量返回分类结果，避免命令替换在子 Shell 中丢失 overall 状态。
+CLASSIFICATION="OK"
 classify_usage() {
   local used="$1"
   if (( used >= CRIT_THRESHOLD )); then
-    echo "CRITICAL"
+    CLASSIFICATION="CRITICAL"
     overall=1
   elif (( used >= WARN_THRESHOLD )); then
-    echo "WARNING"
+    CLASSIFICATION="WARNING"
     overall=1
   else
-    echo "OK"
+    CLASSIFICATION="OK"
   fi
 }
 
@@ -59,11 +61,12 @@ while IFS= read -r line; do
   [[ -z "${filesystem:-}" || -z "${percent:-}" ]] && continue
   value="${percent%%%}"
   if [[ "$value" =~ ^[0-9]+$ ]]; then
-    status="$(classify_usage "$value")"
+    classify_usage "$value"
+    status="$CLASSIFICATION"
     printf '%-10s 容量=%-5s 已用=%-10s 可用=%-10s 挂载点=%s\n' \
       "$status" "$percent" "${used:-?}" "${available:-?}" "${mountpoint:-?}"
   fi
-done < <(df -P -h 2>/dev/null)
+done < <(LC_ALL=C df -P -h 2>/dev/null)
 
 echo
 echo "=== inode 使用率检查 ==="
@@ -77,7 +80,7 @@ while IFS= read -r line; do
     printf '%-10s inode=%-5s 已用=%-10s 可用=%-10s 挂载点=%s\n' \
       "$status" "$ipercent" "${iused:-?}" "${ifree:-?}" "${mountpoint:-?}"
   fi
-done < <(df -P -i 2>/dev/null)
+done < <(LC_ALL=C df -P -i 2>/dev/null)
 
 echo
 echo "=== 挂载信息（可选） ==="
