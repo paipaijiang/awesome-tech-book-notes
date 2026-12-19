@@ -1,0 +1,83 @@
+import unittest
+from datetime import datetime, timedelta, timezone
+
+from alert_correlation import Alert, CorrelationEngine
+from alert_correlation.fingerprint import make_fingerprint
+
+
+BASE = datetime(2026, 12, 19, 10, 0, tzinfo=timezone.utc)
+
+
+def make_alert(
+    source_id: str,
+    *,
+    app_id: str = "order-api",
+    resource: str = "pod/order-1",
+    alert_name: str = "CPU_HIGH",
+    minute: int = 0,
+    labels: dict[str, str] | None = None,
+) -> Alert:
+    return Alert(
+        source_id=source_id,
+        app_id=app_id,
+        resource=resource,
+        alert_name=alert_name,
+        starts_at=BASE + timedelta(minutes=minute),
+        labels=labels or {"severity": "critical", "instance": "10.0.0.1"},
+    )
+
+
+class FingerprintTests(unittest.TestCase):
+    def test_volatile_label_does_not_change_fingerprint(self):
+        first = make_alert("a-1", labels={"severity": "critical", "instance": "10.0.0.1"})
+        second = make_alert("a-2", labels={"instance": "10.0.0.2", "severity": "critical"})
+        self.assertEqual(make_fingerprint(first), make_fingerprint(second))
+
+    def test_stable_label_changes_fingerprint(self):
+        first = make_alert("a-1", labels={"severity": "critical"})
+        second = make_alert("a-2", labels={"severity": "warning"})
+        self.assertNotEqual(make_fingerprint(first), make_fingerprint(second))
+
+
+class EngineTests(unittest.TestCase):
+    def test_first_alert_creates_incident(self):
+        result = CorrelationEngine().process(make_alert("source-1"))
+        self.assertEqual(result.action, "CREATED")
+        self.assertEqual(len(result.incident.alerts), 1)
+
+    def test_same_source_id_is_idempotent(self):
+        engine = CorrelationEngine()
+        first = engine.process(make_alert("source-1"))
+        second = engine.process(make_alert("source-1"))
+        self.assertEqual(second.action, "DUPLICATE")
+        self.assertEqual(first.incident.incident_id, second.incident.incident_id)
+        self.assertEqual(len(first.incident.alerts), 1)
+
+    def test_same_app_close_alerts_join(self):
+        engine = CorrelationEngine(threshold=45)
+        first = engine.process(make_alert("source-1"))
+        second = engine.process(make_alert("source-2", minute=1))
+        self.assertEqual(second.action, "JOINED")
+        self.assertEqual(first.incident.incident_id, second.incident.incident_id)
+
+    def test_alert_outside_window_creates_new_incident(self):
+        engine = CorrelationEngine(window_seconds=300)
+        first = engine.process(make_alert("source-1"))
+        second = engine.process(make_alert("source-2", minute=10))
+        self.assertEqual(second.action, "CREATED")
+        self.assertNotEqual(first.incident.incident_id, second.incident.incident_id)
+
+    def test_naive_datetime_is_rejected(self):
+        with self.assertRaises(ValueError):
+            make_alert("source-1").starts_at = datetime(2026, 12, 19, 10, 0)
+            Alert(
+                source_id="bad",
+                app_id="order-api",
+                resource="pod/1",
+                alert_name="CPU_HIGH",
+                starts_at=datetime(2026, 12, 19, 10, 0),
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
