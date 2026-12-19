@@ -123,19 +123,27 @@ def create_app(
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
         with lock:
-            result = engine.process(alert)
-            if result.action != "DUPLICATE":
-                payload = json.dumps(_alert_payload(alert), ensure_ascii=False)
-                try:
-                    with connect() as connection:
-                        connection.execute(
-                            "INSERT INTO accepted_alerts(source_id, payload) VALUES (?, ?)",
-                            (alert.source_id, payload),
-                        )
-                except sqlite3.IntegrityError:
-                    # Protect against a duplicate already stored by another API
-                    # worker. This demo still requires a single process.
-                    raise HTTPException(status_code=409, detail="source_id already exists")
+            payload = json.dumps(_alert_payload(alert), ensure_ascii=False)
+            try:
+                # Persist first inside the transaction. If the database write
+                # fails, the in-memory engine must not consume this source_id.
+                with connect() as connection:
+                    existing = connection.execute(
+                        "SELECT 1 FROM accepted_alerts WHERE source_id = ?",
+                        (alert.source_id,),
+                    ).fetchone()
+                    if existing:
+                        return engine.process(alert).as_dict()
+                    connection.execute(
+                        "INSERT INTO accepted_alerts(source_id, payload) VALUES (?, ?)",
+                        (alert.source_id, payload),
+                    )
+                    result = engine.process(alert)
+            except sqlite3.IntegrityError:
+                # A concurrent writer may have inserted the same source_id.
+                raise HTTPException(status_code=409, detail="source_id already exists")
+            except sqlite3.Error as exc:
+                raise HTTPException(status_code=503, detail="alert persistence failed") from exc
             return result.as_dict()
 
     @application.get("/incidents")
