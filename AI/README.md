@@ -9,6 +9,7 @@
 - [ROCm 技术栈入门与环境排障](./ROCm技术栈入门与环境排障.md)
 - [GPU 显存、算力与 Tensor Core 入门](./GPU显存算力与TensorCore入门.md)
 - [CUDA 与 Tensor Core 的区别](./CUDA与TensorCore的区别.md)
+- [GPU 内存带宽与计算瓶颈分析实战](./GPU内存带宽与计算瓶颈分析实战.md)
 
 ### 大模型推理
 - [KV Cache 入门与显存占用](./KVCache入门与显存占用.md)
