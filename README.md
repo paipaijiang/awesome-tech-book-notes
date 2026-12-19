@@ -8,9 +8,9 @@
 
 | 目录 | 内容 |
 |---|---|
-| AI | 大模型基础、推理服务、模型路由、Agent 与 RAG；[GPU 显存、算力与 Tensor Core 入门](AI/GPU显存算力与TensorCore入门.md)；[CUDA 与 Tensor Core 的区别](AI/CUDA与TensorCore的区别.md)；[AI 推理服务 Router 与 Worker 入门](AI/AI推理服务Router与Worker入门.md)；[KV Cache 入门与显存占用](AI/KVCache入门与显存占用.md) |
+| AI | 大模型基础、推理服务、模型路由、Agent 与 RAG；[GPU 显存、算力与 Tensor Core 入门](AI/GPU显存算力与TensorCore入门.md)；[CUDA 与 Tensor Core 的区别](AI/CUDA与TensorCore的区别.md)；[AI 推理服务 Router 与 Worker 入门](AI/AI推理服务Router与Worker入门.md)；[KV Cache 入门与显存占用](AI/KVCache入门与显存占用.md)；[Prefill 与 Decode 原理及推理性能排障](AI/Prefill与Decode原理及推理性能排障.md) |
 | AIOps | 告警治理、根因分析、自动化运维 |
-| Observability | OpenTelemetry、Prometheus、Grafana；[OpenTelemetry 入门与三类可观测性信号](Observability/OpenTelemetry入门与三类可观测性信号.md) |
+| Observability | OpenTelemetry、Prometheus、Grafana；[OpenTelemetry 入门与三类可观测性信号](Observability/OpenTelemetry入门与三类可观测性信号.md)；[PromQL 入门与运维排障](Observability/PromQL入门与运维排障.md) |
 | Cloud-Native | Kubernetes、容器、服务部署与调度 |
 | Backend | Python、FastAPI、Java、Redis |
 | Python 自动化运维 | Python 巡检脚本、自动化测试与运维工具 |
