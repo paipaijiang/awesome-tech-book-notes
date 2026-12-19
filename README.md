@@ -10,16 +10,16 @@
 |---|---|
 | AI | 大模型基础、推理服务、模型路由、Agent 与 RAG；[AMD GPU 架构与 ROCm 核心概念](AI/AMD_GPU架构与ROCm核心概念.md)、[GPU 内存带宽与计算瓶颈分析](AI/GPU内存带宽与计算瓶颈分析实战.md)、[GPU 性能分析实战](AI/GPU性能分析实战：从GPU利用率到显存带宽、Kernel时间线.md)、[PyTorch GPU 性能基准测试](AI/PyTorch_GPU性能基准测试实战.md)、[Router 与 Worker](AI/AI推理服务Router与Worker入门.md)、[KV Cache](AI/KVCache入门与显存占用.md)、[Prefill 与 Decode](AI/Prefill与Decode原理及推理性能排障.md) |
 | AIOps | 告警治理、根因分析、自动化运维；[告警事件生命周期](AIOps/告警事件生命周期与状态机设计.md)、[SOP 检索质量评估](AIOps/SOP检索质量评估与阈值校准.md)、[RCA Agent 工具调用编排](AIOps/RCA%20Agent工具调用编排与失败降级.md)、[告警关联项目](AIOps/alert-correlation/README.md) |
-| Observability | Metrics、Logs、Traces、Prometheus；[OpenTelemetry 入门](Observability/OpenTelemetry入门与三类可观测性信号.md)、[PromQL 运维排障](Observability/PromQL入门与运维排障.md)、[Prometheus 采集链路与 Target 排障](Observability/Prometheus采集链路与Target排障.md) |
-| Cloud-Native | Kubernetes 健康探针、调度、服务发现和网络；[健康探针](Cloud-Native/Kubernetes健康探针配置与排障.md)、[Pending 排障](Cloud-Native/Kubernetes调度机制与Pending排障.md)、[Service、DNS 与服务发现](Cloud-Native/Kubernetes_Service_DNS与服务发现.md) |
+| Observability | Metrics、Logs、Traces、Prometheus；[OpenTelemetry 入门](Observability/OpenTelemetry入门与三类可观测性信号.md)、[PromQL 运维排障](Observability/PromQL入门与运维排障.md)、[Prometheus 采集链路与 Target 排障](Observability/Prometheus采集链路与Target排障.md)、[Grafana 仪表盘与告警实践](Observability/Grafana仪表盘与Prometheus告警实践.md) |
+| Cloud-Native | Kubernetes 健康探针、调度、服务发现和网络；[健康探针](Cloud-Native/Kubernetes健康探针配置与排障.md)、[Pending 排障](Cloud-Native/Kubernetes调度机制与Pending排障.md)、[Service、DNS 与服务发现](Cloud-Native/Kubernetes_Service_DNS与服务发现.md)、[滚动发布与回滚排障](Cloud-Native/Kubernetes滚动发布与回滚排障.md) |
 | Backend | Python、FastAPI、Redis、数据库与接口工程；[FastAPI 接口工程实践](Backend/FastAPI接口工程实践：参数校验错误处理与幂等性.md)、[Redis 缓存实践与故障排查](Backend/Redis缓存实践与常见故障排查.md)、[SQL 索引与执行计划](Backend/SQL索引与执行计划排查.md) |
 | Architecture | 分布式系统、系统设计、高可用和缓存；[负载均衡与故障隔离](Architecture/负载均衡高可用与故障隔离入门.md)、[缓存设计与一致性策略](Architecture/缓存设计与一致性策略实战.md)、[消息队列与幂等消费](Architecture/消息队列投递语义与幂等消费.md) |
 | Books | 技术书籍阅读方法、概念验证和实验记录；[阅读笔记方法与模板](Books/技术书籍阅读笔记方法与模板.md)、[概念验证与实验记录](Books/技术概念验证与实验记录方法.md) |
-| Python 自动化运维 | Python 巡检脚本、自动化测试与运维工具；[并发巡检与超时控制](Python自动化运维/并发巡检与超时控制.md) |
+| Python 自动化运维 | Python 巡检脚本、自动化测试与运维工具；[并发巡检与超时控制](Python自动化运维/并发巡检与超时控制.md)、[SSH 批量巡检与安全执行](Python自动化运维/SSH批量巡检与安全执行.md) |
 | Linux 运维实战 | Shell 巡检、日志分析、服务健康检查与常用命令；[systemd 服务管理与故障排查](Linux运维实战/systemd服务管理与故障排查.md) |
-| Linux 日志分析与故障定位 | Java 异常、Nginx 访问日志、日志时间线与故障复盘 |
+| Linux 日志分析与故障定位 | Java 异常、Nginx 访问日志、日志时间线与故障复盘；[Java 线程栈与 GC 日志排查](Linux日志分析与故障定位/Java线程栈与GC日志排查.md) |
 | Linux 网络运维与故障排查 | DNS、TCP 端口、连接状态与网络诊断；[TCP 连接状态与故障定位](Linux网络运维与故障排查/TCP连接状态与故障定位.md) |
-| Linux 性能排障 | CPU、内存、进程、磁盘 I/O 与网络连接诊断 |
+| Linux 性能排障 | CPU、内存、进程、磁盘 I/O 与网络连接诊断；[内存与 OOM 故障排查](Linux性能排障/Linux内存与OOM故障排查.md) |
 
 ## 学习路线
 
