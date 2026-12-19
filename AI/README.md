@@ -12,6 +12,7 @@
 - [Tensor Core 与 CUDA Core：GPU 算力单元通俗讲解](./Tensor_Core与CUDA_Core：GPU算力单元通俗讲解.md)
 - [GPU 线程组织与共享内存：Warp、Wavefront、Workgroup 与 LDS](./GPU线程组织与共享内存：Warp、Wavefront、Workgroup与LDS.md)
 - [GPU 内存带宽与计算瓶颈分析实战](./GPU内存带宽与计算瓶颈分析实战.md)
+- [GPU 性能分析实战：从 GPU 利用率到显存带宽、Kernel 时间线](./GPU性能分析实战：从GPU利用率到显存带宽、Kernel时间线.md)
 
 ### 大模型推理
 - [KV Cache 入门与显存占用](./KVCache入门与显存占用.md)
