@@ -77,8 +77,7 @@ class AlertApiTests(unittest.TestCase):
         # Force SQLite to reject inserts, then verify the in-memory engine is unchanged.
         with sqlite3.connect(self.db_path) as connection:
             connection.execute(
-                """CREATE TRIGGER reject_alert BEFORE INSERT ON accepted_alerts
-                   BEGIN SELECT RAISE(ABORT, 'simulated persistence failure'); END"""
+                "ALTER TABLE accepted_alerts RENAME TO accepted_alerts_broken"
             )
 
         failed = self.client.post("/alerts", json=self.payload("src-fail"))
@@ -86,7 +85,9 @@ class AlertApiTests(unittest.TestCase):
         self.assertEqual(self.client.get("/incidents").json()["total"], 0)
 
         with sqlite3.connect(self.db_path) as connection:
-            connection.execute("DROP TRIGGER reject_alert")
+            connection.execute(
+                "ALTER TABLE accepted_alerts_broken RENAME TO accepted_alerts"
+            )
 
         retried = self.client.post("/alerts", json=self.payload("src-fail"))
         self.assertEqual(retried.status_code, 202)
