@@ -16,6 +16,7 @@
 - [告警轮询接入、标准化与去重治理](./告警轮询接入标准化与去重治理.md)
 - [告警关联与事件中心设计](./告警关联与事件中心设计.md)
 - [告警关联算法实战：使用 Python 实现告警指纹与拓扑关联](./告警关联算法实战：使用Python实现告警指纹与拓扑关联.md)
+- [Alert Correlation：Python 告警去重与事件关联最小项目](./alert-correlation/README.md)
 - [告警关联引擎进阶：使用 FastAPI 接入 Prometheus](./告警关联引擎进阶：使用FastAPI接入Prometheus.md)
 - [Prometheus 告警规则与标签规范设计](./Prometheus告警规则与标签规范设计.md)
 - [基于 SOP 的告警根因分析方法](./基于SOP的告警根因分析方法.md)
