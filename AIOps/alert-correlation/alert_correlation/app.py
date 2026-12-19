@@ -1,0 +1,162 @@
+"""FastAPI adapter for the alert-correlation teaching project.
+
+SQLite stores accepted alerts and rebuilds the in-memory correlation engine
+on startup. This is a single-process learning/demo design, not a distributed
+production event store.
+"""
+from __future__ import annotations
+
+import json
+import os
+import sqlite3
+from contextlib import asynccontextmanager
+from datetime import datetime
+from pathlib import Path
+from threading import RLock
+from typing import Any
+
+from fastapi import FastAPI, HTTPException, Query
+from pydantic import BaseModel, Field
+
+from .engine import CorrelationEngine
+from .models import Alert
+
+
+class AlertRequest(BaseModel):
+    source_id: str = Field(min_length=1, max_length=200)
+    app_id: str = Field(min_length=1, max_length=200)
+    resource: str = Field(min_length=1, max_length=500)
+    alert_name: str = Field(min_length=1, max_length=200)
+    starts_at: datetime
+    labels: dict[str, str] = Field(default_factory=dict)
+
+
+def _to_alert(payload: dict[str, Any]) -> Alert:
+    starts_at = datetime.fromisoformat(payload["starts_at"].replace("Z", "+00:00"))
+    return Alert(
+        source_id=payload["source_id"],
+        app_id=payload["app_id"],
+        resource=payload["resource"],
+        alert_name=payload["alert_name"],
+        starts_at=starts_at,
+        labels=payload.get("labels", {}),
+    )
+
+
+def _alert_payload(alert: Alert) -> dict[str, Any]:
+    return {
+        "source_id": alert.source_id,
+        "app_id": alert.app_id,
+        "resource": alert.resource,
+        "alert_name": alert.alert_name,
+        "starts_at": alert.starts_at.isoformat(),
+        "labels": alert.labels,
+    }
+
+
+def _incident_payload(incident: Any) -> dict[str, Any]:
+    return {
+        "incident_id": incident.incident_id,
+        "created_at": incident.created_at.isoformat(),
+        "last_seen_at": incident.last_seen_at.isoformat(),
+        "alert_count": len(incident.alerts),
+        "app_ids": sorted(incident.app_ids),
+        "alerts": [_alert_payload(alert) for alert in incident.alerts],
+    }
+
+
+def create_app(
+    db_path: str | Path | None = None,
+    *,
+    window_seconds: int = 600,
+    threshold: int = 45,
+) -> FastAPI:
+    database = Path(db_path or os.getenv("ALERT_DB_PATH", "alert-correlation.db"))
+    engine = CorrelationEngine(window_seconds=window_seconds, threshold=threshold)
+    lock = RLock()
+
+    def connect() -> sqlite3.Connection:
+        database.parent.mkdir(parents=True, exist_ok=True)
+        connection = sqlite3.connect(database, timeout=10)
+        connection.row_factory = sqlite3.Row
+        return connection
+
+    @asynccontextmanager
+    async def lifespan(application: FastAPI):
+        with connect() as connection:
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS accepted_alerts (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    source_id TEXT NOT NULL UNIQUE,
+                    payload TEXT NOT NULL
+                )
+                """
+            )
+            rows = connection.execute(
+                "SELECT payload FROM accepted_alerts ORDER BY id"
+            ).fetchall()
+        # Replay in insertion order so incident IDs and grouping are restored.
+        for row in rows:
+            engine.process(_to_alert(json.loads(row["payload"])))
+        application.state.engine = engine
+        yield
+
+    application = FastAPI(
+        title="Alert Correlation API",
+        version="0.1.0",
+        description="教学用告警接入、去重、关联与事件查询 API",
+        lifespan=lifespan,
+    )
+
+    @application.get("/health")
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    @application.post("/alerts", status_code=202)
+    def receive_alert(request: AlertRequest) -> dict[str, Any]:
+        if request.starts_at.tzinfo is None or request.starts_at.utcoffset() is None:
+            raise HTTPException(status_code=422, detail="starts_at must include a timezone")
+        try:
+            alert = Alert(**request.model_dump())
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+        with lock:
+            result = engine.process(alert)
+            if result.action != "DUPLICATE":
+                payload = json.dumps(_alert_payload(alert), ensure_ascii=False)
+                try:
+                    with connect() as connection:
+                        connection.execute(
+                            "INSERT INTO accepted_alerts(source_id, payload) VALUES (?, ?)",
+                            (alert.source_id, payload),
+                        )
+                except sqlite3.IntegrityError:
+                    # Protect against a duplicate already stored by another API
+                    # worker. This demo still requires a single process.
+                    raise HTTPException(status_code=409, detail="source_id already exists")
+            return result.as_dict()
+
+    @application.get("/incidents")
+    def list_incidents(
+        limit: int = Query(default=50, ge=1, le=200),
+    ) -> dict[str, Any]:
+        incidents = sorted(
+            engine.incidents, key=lambda item: item.created_at, reverse=True
+        )[:limit]
+        return {"total": len(engine.incidents), "items": [
+            _incident_payload(item) for item in incidents
+        ]}
+
+    @application.get("/incidents/{incident_id}")
+    def get_incident(incident_id: str) -> dict[str, Any]:
+        for incident in engine.incidents:
+            if incident.incident_id == incident_id:
+                return _incident_payload(incident)
+        raise HTTPException(status_code=404, detail="incident not found")
+
+    return application
+
+
+app = create_app()
