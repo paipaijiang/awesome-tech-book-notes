@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from dataclasses import asdict, dataclass
 
@@ -48,12 +49,12 @@ def calculate_budget_consumption_pct(
     burn_rate: float, window_hours: float, period_days: float = 30
 ) -> float:
     """Estimate the fraction of the period's error budget spent in a window."""
-    if burn_rate < 0:
-        raise ValueError("burn_rate must not be negative")
-    if window_hours <= 0:
-        raise ValueError("window_hours must be greater than 0")
-    if period_days <= 0:
-        raise ValueError("period_days must be greater than 0")
+    if not math.isfinite(burn_rate) or burn_rate < 0:
+        raise ValueError("burn_rate must be finite and not negative")
+    if not math.isfinite(window_hours) or window_hours <= 0:
+        raise ValueError("window_hours must be finite and greater than 0")
+    if not math.isfinite(period_days) or period_days <= 0:
+        raise ValueError("period_days must be finite and greater than 0")
     period_hours = period_days * 24
     return burn_rate * window_hours / period_hours * 100
 
