@@ -572,6 +572,7 @@ from datetime import datetime, timedelta, timezone
 
 from correlation import (
     Alert,
+    AlertCorrelationEngine,
     Incident,
     Topology,
     make_fingerprint,
