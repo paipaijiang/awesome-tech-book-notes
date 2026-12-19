@@ -4,11 +4,14 @@
 
 ## 已有文章
 
-- [OpenTelemetry 入门：Metrics、Logs、Traces 如何协同定位问题](./OpenTelemetry入门与三类可观测性信号.md)
-- [PromQL 入门：从指标查询到告警排障](./PromQL入门与运维排障.md)
+- [OpenTelemetry 入门：Metrics、Logs、Traces 如何协同定位问题](./OpenTelemetry入门与三类可观测性信号.md)：信号模型、Collector 和关联排障。
+- [PromQL 入门：从指标查询到告警排障](./PromQL入门与运维排障.md)：时间序列、函数、聚合和告警表达式。
+- [Prometheus 采集链路与 Target 排障](./Prometheus采集链路与Target排障.md)：服务发现、抓取、Target 状态、标签基数和采集故障。
 
-## 后续计划
+## 后续学习方向
 
-- Grafana 看板设计与告警实践
-- Trace 上下文传播与性能排查
+- Grafana Dashboard 设计与告警实践
+- Trace 上下文传播、采样和性能排查
 - Prometheus 高可用、远程写入和容量管理
+- 日志结构化、索引策略和成本治理
+- SLI、SLO、错误预算与告警降噪
