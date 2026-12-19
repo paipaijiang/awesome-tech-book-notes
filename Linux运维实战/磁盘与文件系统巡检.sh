@@ -76,7 +76,8 @@ while IFS= read -r line; do
   [[ -z "${filesystem:-}" || -z "${ipercent:-}" ]] && continue
   value="${ipercent%%%}"
   if [[ "$value" =~ ^[0-9]+$ ]]; then
-    status="$(classify_usage "$value")"
+    classify_usage "$value"
+    status="$CLASSIFICATION"
     printf '%-10s inode=%-5s 已用=%-10s 可用=%-10s 挂载点=%s\n' \
       "$status" "$ipercent" "${iused:-?}" "${ifree:-?}" "${mountpoint:-?}"
   fi
