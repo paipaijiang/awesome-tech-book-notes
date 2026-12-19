@@ -8,7 +8,7 @@
 
 | 目录 | 内容与重点文章 |
 |---|---|
-| AI | 大模型基础、推理服务、模型路由、Agent 与 RAG；[AMD GPU 架构与 ROCm 核心概念](AI/AMD_GPU架构与ROCm核心概念.md)、[GPU 内存带宽与计算瓶颈分析](AI/GPU内存带宽与计算瓶颈分析实战.md)、[GPU 性能分析实战](AI/GPU性能分析实战：从GPU利用率到显存带宽、Kernel时间线.md)、[PyTorch GPU 性能基准测试](AI/PyTorch_GPU性能基准测试实战.md)、[Router 与 Worker](AI/AI推理服务Router与Worker入门.md)、[KV Cache](AI/KVCache入门与显存占用.md)、[Prefill 与 Decode](AI/Prefill与Decode原理及推理性能排障.md) |
+| AI | 大模型基础、推理服务、模型路由、Agent 与 RAG；[AMD GPU 架构与 ROCm 核心概念](AI/AMD_GPU架构与ROCm核心概念.md)、[GPU 内存带宽与计算瓶颈分析](AI/GPU内存带宽与计算瓶颈分析实战.md)、[GPU 性能分析实战](AI/GPU性能分析实战：从GPU利用率到显存带宽、Kernel时间线.md)、[PyTorch GPU 性能基准测试](AI/PyTorch_GPU性能基准测试实战.md)、[Router 与 Worker](AI/AI推理服务Router与Worker入门.md)、[KV Cache](AI/KVCache入门与显存占用.md)、[Prefill 与 Decode](AI/Prefill与Decode原理及推理性能排障.md)、[推理服务监控指标体系](AI/推理服务监控指标体系与排障实战.md) |
 | AIOps | 告警治理、根因分析、自动化运维；[告警事件生命周期](AIOps/告警事件生命周期与状态机设计.md)、[SOP 检索质量评估](AIOps/SOP检索质量评估与阈值校准.md)、[RCA Agent 工具调用编排](AIOps/RCA%20Agent工具调用编排与失败降级.md)、[告警关联项目](AIOps/alert-correlation/README.md) |
 | Observability | Metrics、Logs、Traces、Prometheus；[OpenTelemetry 入门](Observability/OpenTelemetry入门与三类可观测性信号.md)、[PromQL 运维排障](Observability/PromQL入门与运维排障.md)、[Prometheus 采集链路与 Target 排障](Observability/Prometheus采集链路与Target排障.md)、[Grafana 仪表盘与告警实践](Observability/Grafana仪表盘与Prometheus告警实践.md)、[SLO 错误预算与燃烧率](Observability/SLO错误预算与燃烧率实战.md) |
 | Cloud-Native | Kubernetes 健康探针、调度、服务发现和网络；[健康探针](Cloud-Native/Kubernetes健康探针配置与排障.md)、[Pending 排障](Cloud-Native/Kubernetes调度机制与Pending排障.md)、[Service、DNS 与服务发现](Cloud-Native/Kubernetes_Service_DNS与服务发现.md)、[滚动发布与回滚排障](Cloud-Native/Kubernetes滚动发布与回滚排障.md) |
@@ -26,7 +26,7 @@
 1. 基础设施：Linux、网络、容器、Kubernetes。
 2. 可观测性：Metrics、Logs、Traces、Prometheus。
 3. 后端工程：Python、FastAPI、Redis、数据库与 API。
-4. AI 推理平台：GPU 硬件基础、线程执行与存储层次、Router、Worker、KV Cache。
+4. AI 推理平台：GPU 硬件基础、线程执行与存储层次、Router、Worker、KV Cache、推理服务监控。
 5. AIOps：告警治理、SOP、根因分析和自动化闭环。
 6. 架构能力：缓存、一致性、高可用、容量规划和故障隔离。
 
