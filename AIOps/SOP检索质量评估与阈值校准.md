@@ -91,7 +91,7 @@
 
 | 指标 | 说明 | 适合发现的问题 |
 |---|---|---|
-| Recall@K | 正确 SOP 是否出现在前 K 个候选中 | 召回不足 |
+| Hit@K | 至少一个可接受 SOP 是否出现在前 K 个候选中 | 候选列表是否命中正确答案 |
 | Hit@1 | 第一名是否正确 | 首位排序质量 |
 | MRR | 正确 SOP 排名的倒数平均值 | 排名整体质量 |
 | nDCG@K | 考虑多个相关 SOP 的排序质量 | 多个可接受 SOP |
@@ -120,7 +120,7 @@ AIOps 场景尤其要关注 Wrong-SOP Rate。一个系统即使 Recall@5 很高�
 
 ## 6. Python 评估示例
 
-下面用一个简化数据集计算 Hit@1、Recall@K 和 MRR。实际使用时，将候选列表替换为检索服务返回的排序结果。
+下面用一个简化数据集计算 Hit@1、Hit@K 和 MRR。这里的 `acceptable_sop_ids` 表示可接受答案集合；Hit@K 只判断前 K 名是否至少命中一个可接受答案，不等同于严格定义的 Recall@K。若每条样本有多个独立相关 SOP，需要用“前 K 名命中的相关 SOP 数 / 全部相关 SOP 数”计算 Recall@K。实际使用时，将候选列表替换为检索服务返回的排序结果。
 
 ```python
 from typing import Iterable
@@ -128,7 +128,7 @@ from typing import Iterable
 def evaluate(samples: Iterable[dict], k: int = 3) -> dict:
     total = 0
     hit1 = 0
-    recall_k = 0
+    hit_k = 0
     reciprocal_rank = 0.0
 
     for sample in samples:
@@ -141,7 +141,7 @@ def evaluate(samples: Iterable[dict], k: int = 3) -> dict:
 
         top_k = ranked[:k]
         if expected.intersection(top_k):
-            recall_k += 1
+            hit_k += 1
 
         for rank, sop_id in enumerate(ranked, start=1):
             if sop_id in expected:
@@ -149,12 +149,12 @@ def evaluate(samples: Iterable[dict], k: int = 3) -> dict:
                 break
 
     if total == 0:
-        return {"samples": 0, "hit_at_1": 0, "recall_at_k": 0, "mrr": 0}
+        return {"samples": 0, "hit_at_1": 0, "hit_at_k": 0, "mrr": 0}
 
     return {
         "samples": total,
         "hit_at_1": round(hit1 / total, 4),
-        "recall_at_k": round(recall_k / total, 4),
+        "hit_at_k": round(hit_k / total, 4),
         "mrr": round(reciprocal_rank / total, 4),
     }
 
