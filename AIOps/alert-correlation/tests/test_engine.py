@@ -14,7 +14,7 @@ def make_alert(
     app_id: str = "order-api",
     resource: str = "pod/order-1",
     alert_name: str = "CPU_HIGH",
-    minute: int = 0,
+    minute: float = 0,
     labels: dict[str, str] | None = None,
 ) -> Alert:
     return Alert(
@@ -66,6 +66,19 @@ class EngineTests(unittest.TestCase):
         second = engine.process(make_alert("source-2", minute=10))
         self.assertEqual(second.action, "CREATED")
         self.assertNotEqual(first.incident.incident_id, second.incident.incident_id)
+
+    def test_equal_best_candidates_are_marked_ambiguous(self):
+        engine = CorrelationEngine(window_seconds=600, threshold=65)
+        first = engine.process(make_alert("source-1", minute=0, resource="pod/a"))
+        second = engine.process(make_alert("source-2", minute=11, resource="pod/b"))
+        self.assertEqual(second.action, "CREATED")
+
+        result = engine.process(make_alert("source-3", minute=5.5, resource="pod/c"))
+        self.assertEqual(result.action, "AMBIGUOUS")
+        self.assertNotIn(result.incident.incident_id, {
+            first.incident.incident_id, second.incident.incident_id
+        })
+        self.assertEqual(len(engine.incidents), 3)
 
     def test_naive_datetime_is_rejected(self):
         with self.assertRaises(ValueError):
