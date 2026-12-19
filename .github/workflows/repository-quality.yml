@@ -1,0 +1,58 @@
+name: Repository Quality Checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repository-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Python, Shell, Markdown and AIOps tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install ShellCheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes shellcheck
+
+      - name: Check Python syntax
+        run: python -m compileall -q .
+
+      - name: Run Python automation tests
+        run: python -m unittest discover -s Python自动化运维 -p 'test_*.py' -v
+
+      - name: Lint Shell scripts
+        shell: bash
+        run: |
+          mapfile -d '' scripts < <(find . -type f -name '*.sh' -print0)
+          if (("${#scripts[@]}" == 0)); then
+            echo "No Shell scripts found."
+            exit 0
+          fi
+          shellcheck --severity=warning "${scripts[@]}"
+
+      - name: Check Markdown local links
+        run: python .github/scripts/check_markdown_links.py
+
+      - name: Install AIOps test dependencies
+        run: python -m pip install -r AIOps/alert-correlation/requirements.txt
+
+      - name: Run AIOps alert-correlation tests
+        working-directory: AIOps/alert-correlation
+        run: python -m unittest discover -s tests -v
