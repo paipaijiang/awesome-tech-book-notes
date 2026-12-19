@@ -91,7 +91,7 @@ python --version
 
 ```python
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 from collections import defaultdict
 import hashlib
@@ -194,7 +194,7 @@ alert = Alert(
     alert_name="CPU_HIGH",
     description="CPU 使用率超过 90%",
     severity="critical",
-    starts_at=datetime.fromisoformat("2026-12-17T10:00:00"),
+    starts_at=datetime.fromisoformat("2026-12-17T10:00:00+00:00"),
 )
 
 print(make_fingerprint(alert))
@@ -416,14 +416,27 @@ class AlertCorrelationEngine:
 
         if candidates:
             candidates.sort(key=lambda item: item[0], reverse=True)
-            best_score, best_incident, best_reasons = candidates[0]
+            best_score = candidates[0][0]
+            best_candidates = [item for item in candidates if item[0] == best_score]
+            if best_score >= self.threshold and len(best_candidates) > 1:
+                self.counter += 1
+                incident = Incident(
+                    incident_id=f"INC-{self.counter:04d}",
+                    app_set={alert.app},
+                    alerts=[alert],
+                    created_at=alert.starts_at,
+                    last_seen_at=alert.starts_at,
+                )
+                reasons = ["多个候选事件最高分并列，拒绝自动合并"]
+                incident.relations.append({"alert_id": alert.alert_id, "score": best_score, "reasons": reasons})
+                self.incidents.append(incident)
+                return incident, "AMBIGUOUS", best_score, reasons
+
             if best_score >= self.threshold:
+                _, best_incident, best_reasons = best_candidates[0]
                 best_incident.alerts.append(alert)
                 best_incident.app_set.add(alert.app)
-                best_incident.last_seen_at = max(
-                    best_incident.last_seen_at,
-                    alert.starts_at,
-                )
+                best_incident.last_seen_at = max(best_incident.last_seen_at, alert.starts_at)
                 best_incident.relations.append({
                     "alert_id": alert.alert_id,
                     "score": best_score,
@@ -457,7 +470,7 @@ class AlertCorrelationEngine:
 - 达到阈值就加入；
 - 没有达到阈值就创建新事件。
 
-这里有一个容易忽略的问题：如果两个事件得分一样，当前实现会选择列表中先出现的事件。生产环境应增加明确的平分处理策略，例如优先选择最近更新时间更接近的事件，或者当最高分与第二名分差过小时进入人工确认，避免错误合并。
+这里必须处理最高分并列：当前示例代码在最高分并列且达到阈值时返回 `AMBIGUOUS`，新建独立事件并等待人工确认，不会随意选择列表中的第一个事件。生产环境还可以把最高分与第二名分差过小纳入拒判条件。
 
 ## 十、完整运行示例
 
@@ -545,7 +558,7 @@ INC-0002: apps=['payment-api'], alerts=['A003']
 INC-0003: apps=['login-api'], alerts=['A004']
 ```
 
-说明：以上输出用于展示预期行为。按照本文当前代码，A003 与 order-api 有拓扑关系且时间接近，但分数为 25（拓扑 20 + 时间 5），低于阈值 45，因此它会创建新事件，而不是加入 INC-0001。为了避免示例输出与代码不一致，真正运行时应以程序打印结果为准。这个差异也提醒我们：阈值必须结合实际样本校准，不能为了让演示结果好看而随意改写输出。
+说明：以上输出用于展示预期行为。按照本文当前代码，A003 与 order-api 有拓扑关系且发生时间相差 1 分钟，得分为 30（拓扑 20 + 2 分钟内 10），低于阈值 45，因此它会创建新事件，而不是加入 INC-0001。为了避免示例输出与代码不一致，真正运行时应以程序打印结果为准。这个差异也提醒我们：阈值必须结合实际样本校准，不能为了让演示结果好看而随意改写输出。
 
 ## 十一、增加单元测试
 
@@ -576,7 +589,7 @@ class CorrelationTests(unittest.TestCase):
             alert_name=name,
             description="demo",
             severity="warning",
-            starts_at=datetime(2026, 12, 17, 10, 0) + timedelta(minutes=minute),
+            starts_at=datetime(2026, 12, 17, 10, 0, tzinfo=timezone.utc) + timedelta(minutes=minute),
         )
 
     def test_same_alert_has_same_fingerprint(self):
@@ -585,9 +598,24 @@ class CorrelationTests(unittest.TestCase):
         self.assertEqual(make_fingerprint(a), make_fingerprint(b))
 
     def test_time_window(self):
-        base = datetime(2026, 12, 17, 10, 0)
+        base = datetime(2026, 12, 17, 10, 0, tzinfo=timezone.utc)
         self.assertTrue(within_time_window(base, base + timedelta(minutes=5), 10))
         self.assertFalse(within_time_window(base, base + timedelta(minutes=11), 10))
+
+    def test_tied_best_incidents_are_not_merged(self):
+        topology = Topology([("app-a", "app-c"), ("app-b", "app-c")])
+        engine = AlertCorrelationEngine(topology=topology, time_window_minutes=10, threshold=25)
+        engine.process(self.make_alert("A1", "app-a", "host:a", "CPU_HIGH", 0))
+        engine.process(self.make_alert("A2", "app-b", "host:b", "CPU_HIGH", 0))
+
+        incident, action, score, reasons = engine.process(
+            self.make_alert("A3", "app-c", "host:c", "TIMEOUT", 1)
+        )
+        self.assertEqual(action, "AMBIGUOUS")
+        self.assertEqual(score, 30)
+        self.assertIn("多个候选事件最高分并列，拒绝自动合并", reasons)
+        self.assertEqual(len(incident.alerts), 1)
+        self.assertEqual(len(engine.incidents), 3)
 
     def test_topology_score_is_explainable(self):
         topology = Topology([("order-api", "payment-api")])
