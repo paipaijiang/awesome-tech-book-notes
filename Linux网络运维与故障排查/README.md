@@ -8,6 +8,7 @@
 - [TCP端口连通性检查.py](TCP端口连通性检查.py)：使用 TCP connect 检查目标地址端口是否可达，并记录耗时。
 - [DNS解析检查.py](DNS解析检查.py)：检查域名解析结果和解析耗时。
 - [网络排障命令与案例.md](网络排障命令与案例.md)：常见命令解释与逐层排障案例。
+- [TCP连接状态与故障定位.md](TCP连接状态与故障定位.md)：SYN、ESTABLISHED、CLOSE-WAIT、TIME-WAIT 与分层诊断。
 
 ## 快速使用
 
