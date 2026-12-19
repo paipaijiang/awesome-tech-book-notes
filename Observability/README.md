@@ -8,10 +8,10 @@
 - [PromQL 入门：从指标查询到告警排障](./PromQL入门与运维排障.md)：时间序列、函数、聚合和告警表达式。
 - [Prometheus 采集链路与 Target 排障](./Prometheus采集链路与Target排障.md)：服务发现、抓取、Target 状态、标签基数和采集故障。
 - [Grafana 仪表盘与 Prometheus 告警实践](./Grafana仪表盘与Prometheus告警实践.md)：服务概览面板、PromQL、告警规则验证和告警设计原则。
+- [SLO 错误预算与燃烧率实战](./SLO错误预算与燃烧率实战.md)：理解错误预算、燃烧率、多窗口告警，并使用 Python 离线计算。
 
 ## 后续学习方向
 
-- Grafana Dashboard 设计与告警实践
 - Trace 上下文传播、采样和性能排查
 - Prometheus 高可用、远程写入和容量管理
 - 日志结构化、索引策略和成本治理
