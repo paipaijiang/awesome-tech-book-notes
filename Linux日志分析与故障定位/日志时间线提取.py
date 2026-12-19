@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import argparse
 import re
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 
 # 支持 YYYY-MM-DD HH:MM:SS，以及可选的 Z、+08:00 或 +0800 时区偏移。
@@ -46,6 +46,8 @@ def main() -> int:
             parser.error("时间格式必须为 YYYY-MM-DD HH:MM:SS，可选 Z 或 ±HH:MM 时区")
 
     since, until = to_dt(args.since), to_dt(args.until)
+    if since and until and ((since.tzinfo is None) != (until.tzinfo is None)):
+        parser.error("--since 和 --until 必须同时带时区或同时不带时区")
     if since and until and since > until:
         parser.error("--since 不能晚于 --until")
 
