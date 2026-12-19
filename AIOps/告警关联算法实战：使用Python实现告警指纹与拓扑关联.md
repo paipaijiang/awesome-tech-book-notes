@@ -568,7 +568,7 @@ INC-0003: apps=['login-api'], alerts=['A004']
 
 ```python
 import unittest
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from correlation import (
     Alert,
