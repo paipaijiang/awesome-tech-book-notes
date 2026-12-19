@@ -23,6 +23,7 @@
 ### 推理服务与调度
 - [AI 推理服务 Router 与 Worker 入门](./AI推理服务Router与Worker入门.md)
 - [AI 模型推理平台的负载均衡与请求路由](./人工智能推理平台负载均衡与请求路由.md)
+- [AI 推理服务监控指标体系与排障实战](./推理服务监控指标体系与排障实战.md)：从 Router、Worker 到 TTFT、TPOT、KV Cache 和 GPU，包含 PromQL、Recording Rules、告警模板和排障方法。
 
 ## 后续计划
 
@@ -36,4 +37,4 @@
 1. 先理解 GPU 显存、算力、带宽和 Tensor Core。
 2. 再学习 Thread、Warp/Wavefront、Block/Workgroup 与共享内存/LDS。
 3. 接着学习 KV Cache、Prefill 与 Decode。
-4. 最后学习 Router、Worker、负载均衡和缓存感知路由。
+4. 最后学习 Router、Worker、负载均衡和缓存感知路由，再阅读监控指标体系。
