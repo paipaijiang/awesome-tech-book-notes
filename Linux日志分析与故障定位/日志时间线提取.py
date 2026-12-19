@@ -8,8 +8,11 @@ import re
 from datetime import datetime, timedelta
 from pathlib import Path
 
-# 支持常见的 YYYY-MM-DD HH:MM:SS 或 YYYY/MM/DD HH:MM:SS
-TIME_RE = re.compile(r"(\d{4}[-/]\d{2}[-/]\d{2}[ T]\d{2}:\d{2}:\d{2})")
+# 支持 YYYY-MM-DD HH:MM:SS，以及可选的 Z、+08:00 或 +0800 时区偏移。
+TIME_RE = re.compile(
+    r"(\d{4}[-/]\d{2}[-/]\d{2}[ T]\d{2}:\d{2}:\d{2}"
+    r"(?:Z|[+-]\d{2}:?\d{2})?)"
+)
 
 
 def parse_time(line: str):
@@ -18,7 +21,7 @@ def parse_time(line: str):
         return None
     value = match.group(1).replace("/", "-").replace("T", " ")
     try:
-        return datetime.strptime(value, "%Y-%m-%d %H:%M:%S")
+        return datetime.fromisoformat(value.replace("Z", "+00:00"))
     except ValueError:
         return None
 
@@ -27,8 +30,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="按时间范围提取日志关键字")
     parser.add_argument("logfile", type=Path)
     parser.add_argument("--keyword", action="append", required=True, help="可重复指定")
-    parser.add_argument("--since", help="起始时间，例如 2026-12-17 10:00:00")
-    parser.add_argument("--until", help="结束时间，例如 2026-12-17 10:30:00")
+    parser.add_argument("--since", help="起始时间，例如 2026-12-17 10:00:00+08:00")
+    parser.add_argument("--until", help="结束时间，例如 2026-12-17 10:30:00+08:00")
     args = parser.parse_args()
 
     if not args.logfile.is_file():
@@ -38,9 +41,9 @@ def main() -> int:
         if value is None:
             return None
         try:
-            return datetime.strptime(value, "%Y-%m-%d %H:%M:%S")
+            return datetime.fromisoformat(value.replace("Z", "+00:00"))
         except ValueError:
-            parser.error("时间格式必须为 YYYY-MM-DD HH:MM:SS")
+            parser.error("时间格式必须为 YYYY-MM-DD HH:MM:SS，可选 Z 或 ±HH:MM 时区")
 
     since, until = to_dt(args.since), to_dt(args.until)
     if since and until and since > until:
@@ -56,6 +59,12 @@ def main() -> int:
             if since or until:
                 if timestamp is None:
                     continue
+                bounds = [bound for bound in (since, until) if bound is not None]
+                if any((timestamp.tzinfo is None) != (bound.tzinfo is None) for bound in bounds):
+                    parser.error(
+                        "日志时间与 --since/--until 的时区格式不一致；"
+                        "请统一使用带时区或不带时区的时间"
+                    )
                 if since and timestamp < since:
                     continue
                 if until and timestamp > until:
