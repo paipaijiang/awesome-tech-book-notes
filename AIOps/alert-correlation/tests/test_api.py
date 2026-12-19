@@ -47,11 +47,6 @@ class AlertApiTests(unittest.TestCase):
         self.assertEqual(detail.status_code, 200)
         self.assertEqual(detail.json()["alert_count"], 1)
 
-        # A replayed source ID remains idempotent after application restart.
-        replay = self.client.post("/alerts", json=self.payload())
-        self.assertEqual(replay.status_code, 202)
-        self.assertEqual(replay.json()["action"], "DUPLICATE")
-        self.assertEqual(replay.json()["incident_id"], incident_id)
 
     def test_duplicate_source_id_is_idempotent(self):
         first = self.client.post("/alerts", json=self.payload())
@@ -72,6 +67,12 @@ class AlertApiTests(unittest.TestCase):
         detail = self.client.get(f"/incidents/{incident_id}")
         self.assertEqual(detail.status_code, 200)
         self.assertEqual(detail.json()["alert_count"], 1)
+
+        # A replayed source ID remains idempotent after application restart.
+        replay = self.client.post("/alerts", json=self.payload())
+        self.assertEqual(replay.status_code, 202)
+        self.assertEqual(replay.json()["action"], "DUPLICATE")
+        self.assertEqual(replay.json()["incident_id"], incident_id)
 
     def test_failed_persistence_does_not_publish_engine_state(self):
         # Force SQLite to reject inserts, then verify the in-memory engine is unchanged.
