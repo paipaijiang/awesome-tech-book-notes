@@ -77,13 +77,6 @@ class AlertApiTests(unittest.TestCase):
         # Force SQLite to reject inserts, then verify the in-memory engine is unchanged.
         with sqlite3.connect(self.db_path) as connection:
             connection.execute(
-                """CREATE TABLE accepted_alerts (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    source_id TEXT NOT NULL UNIQUE,
-                    payload TEXT NOT NULL
-                )"""
-            )
-            connection.execute(
                 """CREATE TRIGGER reject_alert BEFORE INSERT ON accepted_alerts
                    BEGIN SELECT RAISE(ABORT, 'simulated persistence failure'); END"""
             )
