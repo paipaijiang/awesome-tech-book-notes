@@ -69,7 +69,6 @@ class EngineTests(unittest.TestCase):
 
     def test_naive_datetime_is_rejected(self):
         with self.assertRaises(ValueError):
-            make_alert("source-1").starts_at = datetime(2026, 12, 19, 10, 0)
             Alert(
                 source_id="bad",
                 app_id="order-api",
