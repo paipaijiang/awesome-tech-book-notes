@@ -14,9 +14,10 @@ class AlertApiTests(unittest.TestCase):
         self.db_path = Path(self.temp_dir.name) / "alerts.db"
         self.app = create_app(self.db_path)
         self.client = TestClient(self.app)
+        self.client.__enter__()
 
     def tearDown(self):
-        self.client.close()
+        self.client.__exit__(None, None, None)
         self.temp_dir.cleanup()
 
     def payload(self, source_id="src-001", minute=0):
@@ -56,9 +57,10 @@ class AlertApiTests(unittest.TestCase):
         first = self.client.post("/alerts", json=self.payload())
         incident_id = first.json()["incident_id"]
 
-        self.client.close()
+        self.client.__exit__(None, None, None)
         self.app = create_app(self.db_path)
         self.client = TestClient(self.app)
+        self.client.__enter__()
 
         detail = self.client.get(f"/incidents/{incident_id}")
         self.assertEqual(detail.status_code, 200)
