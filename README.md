@@ -12,14 +12,14 @@
 | AIOps | 告警治理、根因分析、自动化运维；[告警事件生命周期与状态机设计](AIOps/告警事件生命周期与状态机设计.md)；[RCA 置信度评估与人工反馈闭环](AIOps/RCA置信度评估与人工反馈闭环.md)；[SOP 检索质量评估与阈值校准](AIOps/SOP检索质量评估与阈值校准.md)；[RCA Agent 工具调用编排与失败降级](AIOps/RCA%20Agent工具调用编排与失败降级.md)；[Python 告警去重与事件关联项目](AIOps/alert-correlation/README.md) |
 | Observability | OpenTelemetry、Prometheus、Grafana；[OpenTelemetry 入门与三类可观测性信号](Observability/OpenTelemetry入门与三类可观测性信号.md)；[PromQL 入门与运维排障](Observability/PromQL入门与运维排障.md) |
 | Cloud-Native | Kubernetes、容器、服务部署与调度；[Kubernetes 健康探针配置与排障](Cloud-Native/Kubernetes健康探针配置与排障.md)；[Kubernetes 调度机制与 Pending 排障](Cloud-Native/Kubernetes调度机制与Pending排障.md) |
-| Backend | Python、FastAPI、Java、Redis |
+| Backend | Python、FastAPI、Java、Redis；[FastAPI 接口工程实践](Backend/FastAPI接口工程实践：参数校验错误处理与幂等性.md) |
 | Python 自动化运维 | Python 巡检脚本、自动化测试与运维工具 |
 | Linux 运维实战 | Shell 巡检、日志分析、服务健康检查与常用命令 |
 | Linux 日志分析与故障定位 | Java 异常、Nginx 访问日志、日志时间线与故障复盘 |
 | Linux 网络运维与故障排查 | DNS、TCP 端口、连接状态与网络诊断 |
 | Linux 性能排障 | CPU、内存、进程、磁盘 IO 与网络连接诊断；[Linux CPU 负载与使用率排障](Linux性能排障/Linux_CPU负载与使用率排障.md)；[Linux 磁盘 I/O 排障实战](Linux性能排障/Linux磁盘IO排障实战.md) |
-| Architecture | 分布式系统、系统设计与架构模式 |
-| Books | 技术书籍阅读摘要与思考 |
+| Architecture | 分布式系统、系统设计与架构模式；[负载均衡、高可用与故障隔离](Architecture/负载均衡高可用与故障隔离入门.md) |
+| Books | 技术书籍阅读摘要与思考；[阅读笔记方法与模板](Books/技术书籍阅读笔记方法与模板.md) |
 
 ## 学习路线
 
