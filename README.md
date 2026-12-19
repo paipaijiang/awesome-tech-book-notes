@@ -11,13 +11,13 @@
 | AI | 大模型基础、推理服务、模型路由、Agent 与 RAG；[GPU 显存、算力与 Tensor Core 入门](AI/GPU显存算力与TensorCore入门.md)；[CUDA 与 Tensor Core 的区别](AI/CUDA与TensorCore的区别.md)；[AI 推理服务 Router 与 Worker 入门](AI/AI推理服务Router与Worker入门.md)；[KV Cache 入门与显存占用](AI/KVCache入门与显存占用.md)；[Prefill 与 Decode 原理及推理性能排障](AI/Prefill与Decode原理及推理性能排障.md) |
 | AIOps | 告警治理、根因分析、自动化运维 |
 | Observability | OpenTelemetry、Prometheus、Grafana；[OpenTelemetry 入门与三类可观测性信号](Observability/OpenTelemetry入门与三类可观测性信号.md)；[PromQL 入门与运维排障](Observability/PromQL入门与运维排障.md) |
-| Cloud-Native | Kubernetes、容器、服务部署与调度 |
+| Cloud-Native | Kubernetes、容器、服务部署与调度；[Kubernetes 健康探针配置与排障](Cloud-Native/Kubernetes健康探针配置与排障.md) |
 | Backend | Python、FastAPI、Java、Redis |
 | Python 自动化运维 | Python 巡检脚本、自动化测试与运维工具 |
 | Linux 运维实战 | Shell 巡检、日志分析、服务健康检查与常用命令 |
 | Linux 日志分析与故障定位 | Java 异常、Nginx 访问日志、日志时间线与故障复盘 |
 | Linux 网络运维与故障排查 | DNS、TCP 端口、连接状态与网络诊断 |
-| Linux 性能排障 | CPU、内存、进程、磁盘 IO 与网络连接诊断 |
+| Linux 性能排障 | CPU、内存、进程、磁盘 IO 与网络连接诊断；[Linux CPU 负载与使用率排障](Linux性能排障/Linux_CPU负载与使用率排障.md) |
 | Architecture | 分布式系统、系统设计与架构模式 |
 | Books | 技术书籍阅读摘要与思考 |
 
