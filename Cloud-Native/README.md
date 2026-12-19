@@ -4,12 +4,15 @@
 
 ## 已有文章
 
-- [Kubernetes 健康探针：Startup、Liveness 与 Readiness](./Kubernetes健康探针配置与排障.md)
-- [Kubernetes 调度机制入门：从 Pending 到节点分配](./Kubernetes调度机制与Pending排障.md)
+- [Kubernetes 健康探针：Startup、Liveness 与 Readiness](./Kubernetes健康探针配置与排障.md)：探针语义、配置和故障排查。
+- [Kubernetes 调度机制入门：从 Pending 到节点分配](./Kubernetes调度机制与Pending排障.md)：requests、limits、亲和性、污点和 PVC。
+- [Kubernetes Service、DNS 与服务发现](./Kubernetes_Service_DNS与服务发现.md)：Service 类型、EndpointSlice、集群 DNS 和连通性排查。
 
-## 后续计划
+## 后续学习方向
 
-- Docker 与容器基础
-- Kubernetes Service、Ingress 与服务发现
-- 资源限制、HPA 与容量规划
-- 集群日常巡检和故障处理
+- Docker 镜像、容器生命周期和存储
+- Ingress、Gateway API 与外部流量入口
+- ConfigMap、Secret 与配置变更
+- requests / limits、HPA、VPA 与容量规划
+- NetworkPolicy、CNI 和集群网络故障
+- 集群日常巡检、升级和故障演练
