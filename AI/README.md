@@ -1,15 +1,30 @@
 # AI 技术笔记
 
-记录大模型基础、推理服务、模型路由、Agent、RAG 与 AI 基础设施。
+记录大模型基础、GPU 计算、推理服务、模型路由、Agent、RAG 与 AI 基础设施。
 
 ## 已有文章
 
+### GPU 与计算基础
+- [GPU 显存、算力与 Tensor Core 入门](./GPU显存算力与TensorCore入门.md)
+- [CUDA 与 Tensor Core 的区别](./CUDA与TensorCore的区别.md)
+
+### 大模型推理
+- [KV Cache 入门与显存占用](./KVCache入门与显存占用.md)
+- [Prefill 与 Decode 原理及推理性能排障](./Prefill与Decode原理及推理性能排障.md)
+
+### 推理服务与调度
+- [AI 推理服务 Router 与 Worker 入门](./AI推理服务Router与Worker入门.md)
 - [AI 模型推理平台的负载均衡与请求路由](./人工智能推理平台负载均衡与请求路由.md)
 
 ## 后续计划
 
-- 大模型推理基础：Prefill、Decode、Token 与 KV Cache
-- vLLM、SGLang 推理服务架构
-- Router、Worker 与 GPU 集群运维
+- vLLM、SGLang 推理服务架构与部署实践
 - Agent、MCP、Skills 与工作流编排
 - RAG 检索增强生成
+- GPU 监控指标、性能剖析与故障排查实战
+
+## 阅读建议
+
+1. 先理解 GPU 显存、算力、带宽和 Tensor Core。
+2. 再学习 KV Cache、Prefill 与 Decode。
+3. 最后学习 Router、Worker、负载均衡和缓存感知路由。
