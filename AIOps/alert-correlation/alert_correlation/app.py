@@ -158,18 +158,21 @@ def create_app(
     def list_incidents(
         limit: int = Query(default=50, ge=1, le=200),
     ) -> dict[str, Any]:
+        with lock:
+            snapshot = list(engine.incidents)
         incidents = sorted(
-            engine.incidents, key=lambda item: item.created_at, reverse=True
+            snapshot, key=lambda item: item.created_at, reverse=True
         )[:limit]
-        return {"total": len(engine.incidents), "items": [
+        return {"total": len(snapshot), "items": [
             _incident_payload(item) for item in incidents
         ]}
 
     @application.get("/incidents/{incident_id}")
     def get_incident(incident_id: str) -> dict[str, Any]:
-        for incident in engine.incidents:
-            if incident.incident_id == incident_id:
-                return _incident_payload(incident)
+        with lock:
+            for incident in engine.incidents:
+                if incident.incident_id == incident_id:
+                    return _incident_payload(incident)
         raise HTTPException(status_code=404, detail="incident not found")
 
     return application
