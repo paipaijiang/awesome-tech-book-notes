@@ -6,10 +6,11 @@ production event store.
 """
 from __future__ import annotations
 
+import copy
 import json
 import os
 import sqlite3
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager
 from datetime import datetime
 from pathlib import Path
 from threading import RLock
@@ -81,9 +82,18 @@ def create_app(
         connection.row_factory = sqlite3.Row
         return connection
 
+    @contextmanager
+    def db_connection():
+        connection = connect()
+        try:
+            with connection:
+                yield connection
+        finally:
+            connection.close()
+
     @asynccontextmanager
     async def lifespan(application: FastAPI):
-        with connect() as connection:
+        with db_connection() as connection:
             connection.execute(
                 """
                 CREATE TABLE IF NOT EXISTS accepted_alerts (
@@ -115,6 +125,7 @@ def create_app(
 
     @application.post("/alerts", status_code=202)
     def receive_alert(request: AlertRequest) -> dict[str, Any]:
+        nonlocal engine
         if request.starts_at.tzinfo is None or request.starts_at.utcoffset() is None:
             raise HTTPException(status_code=422, detail="starts_at must include a timezone")
         try:
@@ -123,27 +134,24 @@ def create_app(
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
         with lock:
-            payload = json.dumps(_alert_payload(alert), ensure_ascii=False)
-            try:
-                # Persist first inside the transaction. If the database write
-                # fails, the in-memory engine must not consume this source_id.
-                with connect() as connection:
-                    existing = connection.execute(
-                        "SELECT 1 FROM accepted_alerts WHERE source_id = ?",
-                        (alert.source_id,),
-                    ).fetchone()
-                    if existing:
-                        return engine.process(alert).as_dict()
-                    connection.execute(
-                        "INSERT INTO accepted_alerts(source_id, payload) VALUES (?, ?)",
-                        (alert.source_id, payload),
-                    )
-                    result = engine.process(alert)
-            except sqlite3.IntegrityError:
-                # A concurrent writer may have inserted the same source_id.
-                raise HTTPException(status_code=409, detail="source_id already exists")
-            except sqlite3.Error as exc:
-                raise HTTPException(status_code=503, detail="alert persistence failed") from exc
+            # Work on a copy so failed persistence cannot mutate live memory state.
+            candidate_engine = copy.deepcopy(engine)
+            result = candidate_engine.process(alert)
+            if result.action != "DUPLICATE":
+                payload = json.dumps(_alert_payload(alert), ensure_ascii=False)
+                try:
+                    with db_connection() as connection:
+                        connection.execute(
+                            "INSERT INTO accepted_alerts(source_id, payload) VALUES (?, ?)",
+                            (alert.source_id, payload),
+                        )
+                except sqlite3.IntegrityError as exc:
+                    raise HTTPException(status_code=409, detail="source_id already exists") from exc
+                except sqlite3.Error as exc:
+                    raise HTTPException(status_code=503, detail="alert persistence failed") from exc
+
+            engine = candidate_engine
+            application.state.engine = engine
             return result.as_dict()
 
     @application.get("/incidents")
