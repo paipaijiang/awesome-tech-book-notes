@@ -10,6 +10,7 @@
 - [GPU 显存、算力与 Tensor Core 入门](./GPU显存算力与TensorCore入门.md)
 - [CUDA 与 Tensor Core 的区别](./CUDA与TensorCore的区别.md)
 - [Tensor Core 与 CUDA Core：GPU 算力单元通俗讲解](./Tensor_Core与CUDA_Core：GPU算力单元通俗讲解.md)
+- [GPU 线程组织与共享内存：Warp、Wavefront、Workgroup 与 LDS](./GPU线程组织与共享内存：Warp、Wavefront、Workgroup与LDS.md)
 - [GPU 内存带宽与计算瓶颈分析实战](./GPU内存带宽与计算瓶颈分析实战.md)
 
 ### 大模型推理
@@ -30,5 +31,6 @@
 ## 阅读建议
 
 1. 先理解 GPU 显存、算力、带宽和 Tensor Core。
-2. 再学习 KV Cache、Prefill 与 Decode。
-3. 最后学习 Router、Worker、负载均衡和缓存感知路由。
+2. 再学习 Thread、Warp/Wavefront、Block/Workgroup 与共享内存/LDS。
+3. 接着学习 KV Cache、Prefill 与 Decode。
+4. 最后学习 Router、Worker、负载均衡和缓存感知路由。
