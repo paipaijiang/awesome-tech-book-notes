@@ -1,3 +1,4 @@
+import sqlite3
 import tempfile
 import unittest
 from datetime import datetime, timezone
@@ -46,6 +47,12 @@ class AlertApiTests(unittest.TestCase):
         self.assertEqual(detail.status_code, 200)
         self.assertEqual(detail.json()["alert_count"], 1)
 
+        # A replayed source ID remains idempotent after application restart.
+        replay = self.client.post("/alerts", json=self.payload())
+        self.assertEqual(replay.status_code, 202)
+        self.assertEqual(replay.json()["action"], "DUPLICATE")
+        self.assertEqual(replay.json()["incident_id"], incident_id)
+
     def test_duplicate_source_id_is_idempotent(self):
         first = self.client.post("/alerts", json=self.payload())
         second = self.client.post("/alerts", json=self.payload())
@@ -65,6 +72,37 @@ class AlertApiTests(unittest.TestCase):
         detail = self.client.get(f"/incidents/{incident_id}")
         self.assertEqual(detail.status_code, 200)
         self.assertEqual(detail.json()["alert_count"], 1)
+
+    def test_failed_persistence_does_not_publish_engine_state(self):
+        # Force SQLite to reject inserts, then verify the in-memory engine is unchanged.
+        with sqlite3.connect(self.db_path) as connection:
+            connection.execute(
+                """CREATE TABLE accepted_alerts (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    source_id TEXT NOT NULL UNIQUE,
+                    payload TEXT NOT NULL
+                )"""
+            )
+            connection.execute(
+                """CREATE TRIGGER reject_alert BEFORE INSERT ON accepted_alerts
+                   BEGIN SELECT RAISE(ABORT, 'simulated persistence failure'); END"""
+            )
+
+        failed = self.client.post("/alerts", json=self.payload("src-fail"))
+        self.assertEqual(failed.status_code, 503)
+        self.assertEqual(self.client.get("/incidents").json()["total"], 0)
+
+        with sqlite3.connect(self.db_path) as connection:
+            connection.execute("DROP TRIGGER reject_alert")
+
+        retried = self.client.post("/alerts", json=self.payload("src-fail"))
+        self.assertEqual(retried.status_code, 202)
+        self.assertEqual(retried.json()["action"], "CREATED")
+        self.assertEqual(self.client.get("/incidents").json()["total"], 1)
+
+    def test_incident_limit_is_bounded(self):
+        self.assertEqual(self.client.get("/incidents?limit=0").status_code, 422)
+        self.assertEqual(self.client.get("/incidents?limit=201").status_code, 422)
 
     def test_naive_timestamp_is_rejected(self):
         payload = self.payload()
