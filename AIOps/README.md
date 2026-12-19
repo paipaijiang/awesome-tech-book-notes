@@ -17,7 +17,7 @@
 - [告警关联与事件中心设计](./告警关联与事件中心设计.md)
 - [告警关联算法实战：使用 Python 实现告警指纹与拓扑关联](./告警关联算法实战：使用Python实现告警指纹与拓扑关联.md)
 - [Alert Correlation：Python 告警去重与事件关联最小项目](./alert-correlation/README.md)
-- [告警关联引擎进阶：FastAPI 接口与 SQLite 持久化](./告警关联引擎进阶：FastAPI%20接口与SQLite持久化.md)
+- [告警关联引擎进阶：FastAPI 接口与 SQLite 持久化](./告警关联引擎进阶：FastAPI%20接口与%20SQLite%20持久化.md)
 - [Prometheus 告警规则与标签规范设计](./Prometheus告警规则与标签规范设计.md)
 - [基于 SOP 的告警根因分析方法](./基于SOP的告警根因分析方法.md)
 - [RCA 根因判断、证据链与报告规范](./RCA根因判断证据链与报告规范.md)
@@ -30,7 +30,7 @@
 ## FastAPI 教程版本说明
 
 - [使用 FastAPI 接入 Prometheus](./告警关联引擎进阶：使用FastAPI接入Prometheus.md)：独立的单文件 PoC，包含 Prometheus 活动告警拉取示例。
-- [FastAPI 接口与 SQLite 持久化](./告警关联引擎进阶：FastAPI%20接口与SQLite持久化.md)：模块化告警关联项目的当前实现，提供标准化告警接收和事件查询；Prometheus 原生适配器尚未并入该项目。
+- [FastAPI 接口与 SQLite 持久化](./告警关联引擎进阶：FastAPI%20接口与%20SQLite%20持久化.md)：模块化告警关联项目的当前实现，提供标准化告警接收和事件查询；Prometheus 原生适配器尚未并入该项目。
 
 两篇教程的代码结构和接口不完全相同，不要混合复制。
 
