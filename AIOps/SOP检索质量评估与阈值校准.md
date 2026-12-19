@@ -98,7 +98,7 @@
 | No-SOP Precision | 判断“无适用 SOP”时的准确率 | 错误强行匹配 |
 | Wrong-SOP Rate | 自动采用错误 SOP 的比例 | 自动化风险 |
 
-AIOps 场景尤其要关注 Wrong-SOP Rate。一个系统即使 Recall@5 很高，如果自动执行时经常选错第一名，也不适合直接闭环。
+AIOps 场景尤其要关注 Wrong-SOP Rate。一个系统即使 Hit@5 很高，如果自动执行时经常选错第一名，也不适合直接闭环。
 
 ## 5. 阈值不要拍脑袋
 
