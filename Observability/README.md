@@ -7,6 +7,7 @@
 - [OpenTelemetry 入门：Metrics、Logs、Traces 如何协同定位问题](./OpenTelemetry入门与三类可观测性信号.md)：信号模型、Collector 和关联排障。
 - [PromQL 入门：从指标查询到告警排障](./PromQL入门与运维排障.md)：时间序列、函数、聚合和告警表达式。
 - [Prometheus 采集链路与 Target 排障](./Prometheus采集链路与Target排障.md)：服务发现、抓取、Target 状态、标签基数和采集故障。
+- [Grafana 仪表盘与 Prometheus 告警实践](./Grafana仪表盘与Prometheus告警实践.md)：服务概览面板、PromQL、告警规则验证和告警设计原则。
 
 ## 后续学习方向
 
