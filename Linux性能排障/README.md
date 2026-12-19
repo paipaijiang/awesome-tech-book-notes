@@ -9,6 +9,7 @@
 | [Linux CPU 负载与使用率排障](./Linux_CPU负载与使用率排障.md) | 区分 Load Average、CPU 使用率、D 状态和容器 CPU 限制 |
 | [Linux 磁盘 I/O 排障实战](./Linux磁盘IO排障实战.md) | 使用 iostat、pidstat、iotop 等定位磁盘延迟和进程 I/O |
 | [Linux 性能排障案例](./Linux性能排障案例.md) | CPU、内存、磁盘和网络常见场景 |
+| [Linux 内存与 OOM 故障排查](./Linux内存与OOM故障排查.md) | MemAvailable、Swap、RSS、OOM Killer 与容器内存限制 |
 | [主机性能快照.sh](./主机性能快照.sh) | 收集负载、CPU、内存、磁盘、进程等基础信息 |
 | [进程资源排行.py](./进程资源排行.py) | 按 CPU 或内存查看进程资源排行 |
 | [网络连接快照.sh](./网络连接快照.sh) | 查看监听端口、TCP 状态分布和连接明细 |
