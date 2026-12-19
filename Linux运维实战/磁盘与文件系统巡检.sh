@@ -29,12 +29,10 @@ if (( WARN_THRESHOLD < 1 || WARN_THRESHOLD > 99 ||
   exit 2
 fi
 
-for cmd in df; do
-  if ! command -v "$cmd" >/dev/null 2>&1; then
-    echo "ERROR：缺少命令：$cmd" >&2
-    exit 2
-  fi
-done
+if ! command -v df >/dev/null 2>&1; then
+  echo "ERROR：缺少命令：df" >&2
+  exit 2
+fi
 
 overall=0
 
@@ -57,7 +55,7 @@ echo "=== 文件系统容量检查 ==="
 # -P 保证输出使用较稳定的 POSIX 格式，便于脚本解析。
 while IFS= read -r line; do
   [[ "$line" == Filesystem* ]] && continue
-  read -r filesystem blocks used available percent mountpoint <<< "$line"
+  read -r filesystem _ used available percent mountpoint <<< "$line"
   [[ -z "${filesystem:-}" || -z "${percent:-}" ]] && continue
   value="${percent%%%}"
   if [[ "$value" =~ ^[0-9]+$ ]]; then
@@ -72,7 +70,7 @@ echo
 echo "=== inode 使用率检查 ==="
 while IFS= read -r line; do
   [[ "$line" == Filesystem* ]] && continue
-  read -r filesystem inodes iused ifree ipercent mountpoint <<< "$line"
+  read -r filesystem _ iused ifree ipercent mountpoint <<< "$line"
   [[ -z "${filesystem:-}" || -z "${ipercent:-}" ]] && continue
   value="${ipercent%%%}"
   if [[ "$value" =~ ^[0-9]+$ ]]; then
