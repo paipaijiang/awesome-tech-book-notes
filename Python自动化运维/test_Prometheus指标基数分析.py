@@ -12,7 +12,7 @@ HERE = Path(__file__).resolve().parent
 
 class LabelParserTests(unittest.TestCase):
     def test_commas_and_escaped_characters(self):
-        labels = parse_labels(r'job="api",path="/v1,a",note="line\nquote\"ok\""'.replace(r"\n", r"\\n"), 1)
+        labels = parse_labels(r'job="api",path="/v1,a",note="line\nquote\"ok\""', 1)
         self.assertEqual(labels["path"], "/v1,a")
         self.assertEqual(labels["note"], 'line\nquote"ok"')
 
