@@ -46,6 +46,15 @@ class AnalyzeTests(unittest.TestCase):
             {"name": "method", "values": 2},
             {"name": "status", "values": 2},
         ])
+        self.assertEqual(result["metric_labels"], [
+            {
+                "metric": "http_requests_total",
+                "labels": [
+                    {"name": "method", "values": 2},
+                    {"name": "status", "values": 2},
+                ],
+            }
+        ])
 
     def test_malformed_sample_is_not_silently_ignored(self):
         with self.assertRaises(ParseError):
