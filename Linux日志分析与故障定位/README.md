@@ -39,3 +39,7 @@ Windows PowerShell 可将 `python3` 替换为 `python`，并传入实际日志�
 3. 抽取故障前后时间线，关联发布、变更、监控指标和上下游调用。
 4. 对照应用拓扑与 SOP 验证假设。
 5. 形成包含证据、影响范围、根因判断和后续动作的报告。
+
+
+## 补充专题
+- [Linux 日志轮转与 journald 排查](./Linux日志轮转与journald排查.md)：logrotate、日志句柄、journal 容量和保留策略。
