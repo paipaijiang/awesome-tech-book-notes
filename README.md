@@ -42,3 +42,19 @@
 ## 项目目标
 
 持续沉淀可复用的技术知识，将学习过程转化为文档、实验和开源实践。
+
+
+## 本轮新增专题
+
+- [vLLM 与 SGLang 推理框架架构](AI/vLLM与SGLang推理框架架构与部署前检查.md)
+- [应用拓扑建模与 RCA 证据治理](AIOps/应用拓扑建模与RCA证据质量治理.md)
+- [分布式锁选型与故障边界](Architecture/分布式锁选型与故障边界.md)
+- [Python 配置、日志与依赖管理](Backend/Python配置日志与依赖管理工程实践.md)
+- [技术知识库维护与版本化](Books/技术知识库维护与版本化方法.md)
+- [Kubernetes 资源配额与 HPA](Cloud-Native/Kubernetes资源配额与HPA容量治理.md)
+- [Linux 磁盘空间与 inode 排障](Linux性能排障/Linux磁盘空间与inode故障排查.md)
+- [Linux 日志轮转与 journald](Linux日志分析与故障定位/Linux日志轮转与journald排查.md)
+- [TLS 证书与 HTTPS 链路排障](Linux网络运维与故障排查/TLS证书与HTTPS链路排障.md)
+- [Linux 备份、恢复与校验](Linux运维实战/Linux备份恢复与校验实战.md)
+- [Alertmanager 分组、抑制与通知路由](Observability/Alertmanager告警分组抑制与通知路由.md)
+- [Python 运维脚本配置、日志与退出码规范](Python自动化运维/Python运维脚本配置日志与退出码规范.md)
