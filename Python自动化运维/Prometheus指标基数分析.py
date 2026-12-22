@@ -71,6 +71,9 @@ def parse_labels(raw: str | None, line_number: int) -> dict[str, str]:
 def analyze(stream: TextIO) -> dict:
     metric_series: dict[str, set[tuple[tuple[str, str], ...]]] = defaultdict(set)
     label_values: dict[str, set[str]] = defaultdict(set)
+    metric_label_values: dict[str, dict[str, set[str]]] = defaultdict(
+        lambda: defaultdict(set)
+    )
     sample_lines = 0
     comment_lines = 0
 
@@ -89,6 +92,7 @@ def analyze(stream: TextIO) -> dict:
         metric_series[metric_name].add(tuple(sorted(labels.items())))
         for label_name, label_value in labels.items():
             label_values[label_name].add(label_value)
+            metric_label_values[metric_name][label_name].add(label_value)
         sample_lines += 1
 
     metrics = [
@@ -103,6 +107,18 @@ def analyze(stream: TextIO) -> dict:
             label_values.items(), key=lambda item: (-len(item[1]), item[0])
         )
     ]
+    per_metric_labels = [
+        {
+            "metric": metric_name,
+            "labels": [
+                {"name": label_name, "values": len(values)}
+                for label_name, values in sorted(
+                    label_map.items(), key=lambda item: (-len(item[1]), item[0])
+                )
+            ],
+        }
+        for metric_name, label_map in sorted(metric_label_values.items())
+    ]
     return {
         "sample_lines": sample_lines,
         "metric_count": len(metric_series),
@@ -111,6 +127,7 @@ def analyze(stream: TextIO) -> dict:
         "comment_lines": comment_lines,
         "metrics": metrics,
         "labels": labels,
+        "metric_labels": per_metric_labels,
     }
 
 
@@ -138,6 +155,10 @@ def main(argv: list[str] | None = None) -> int:
 
     result["metrics"] = result["metrics"][:args.top]
     result["labels"] = result["labels"][:args.top]
+    result["metric_labels"] = [
+        {"metric": item["metric"], "labels": item["labels"][:args.top]}
+        for item in result["metric_labels"]
+    ]
     if args.json:
         print(json.dumps(result, ensure_ascii=False, indent=2))
     else:
@@ -148,9 +169,17 @@ def main(argv: list[str] | None = None) -> int:
         print("\n高基数指标（按时间序列数）:")
         for item in result["metrics"]:
             print(f"  {item['name']}: {item['series']} 条")
-        print("\n高基数标签（按不同取值数）:")
+        print("\n全局高基数标签（跨所有指标汇总）:")
         for item in result["labels"]:
             print(f"  {item['name']}: {item['values']} 个")
+        print("\n指标内标签基数:")
+        for metric in result["metric_labels"]:
+            if metric["labels"]:
+                details = ", ".join(
+                    f"{label['name']}={label['values']}"
+                    for label in metric["labels"]
+                )
+                print(f"  {metric['metric']}: {details}")
         print("\n注意：这是单份文本快照估算，不等于 TSDB 实际活动序列数。")
     return 0
 
