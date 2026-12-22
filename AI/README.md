@@ -39,3 +39,7 @@
 2. 再学习 Thread、Warp/Wavefront、Block/Workgroup 与共享内存/LDS。
 3. 接着学习 KV Cache、Prefill 与 Decode。
 4. 最后学习 Router、Worker、负载均衡和缓存感知路由，再阅读监控指标体系。
+
+
+### 本轮补充
+- [vLLM 与 SGLang 推理框架架构与部署前检查](./vLLM与SGLang推理框架架构与部署前检查.md)：请求链路、调度、KV Cache、部署检查和压测关注点。
