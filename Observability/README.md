@@ -17,3 +17,7 @@
 - Prometheus 高可用、远程写入和容量管理
 - 日志结构化、索引策略和成本治理
 - SLI、SLO、错误预算与告警降噪
+
+
+## 补充专题
+- [Alertmanager 告警分组、抑制与通知路由](./Alertmanager告警分组抑制与通知路由.md)：Grouping、Inhibition、Silence、路由验证和降噪指标。
