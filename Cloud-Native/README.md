@@ -17,3 +17,7 @@
 - requests / limits、HPA、VPA 与容量规划
 - NetworkPolicy、CNI 和集群网络故障
 - 集群日常巡检、升级和故障演练
+
+
+## 补充专题
+- [Kubernetes 资源配额与 HPA 容量治理](./Kubernetes资源配额与HPA容量治理.md)：requests/limits、ResourceQuota、LimitRange、HPA 与扩容排障。
