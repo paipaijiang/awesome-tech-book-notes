@@ -51,3 +51,7 @@ bash 网络连接快照.sh
 
 ## 补充专题
 - [Linux 磁盘空间与 inode 故障排查](./Linux磁盘空间与inode故障排查.md)：容量、inode、du/df 差异及已删除但仍被进程持有的文件。
+
+
+## 补充专题
+- [Linux 磁盘空间与 inode 故障排查](./Linux磁盘空间与inode故障排查.md)：容量、inode、du/df 差异及已删除但仍被进程持有的文件。
