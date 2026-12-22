@@ -21,3 +21,7 @@
 
 ## 补充专题
 - [Kubernetes 资源配额与 HPA 容量治理](./Kubernetes资源配额与HPA容量治理.md)：requests/limits、ResourceQuota、LimitRange、HPA 与扩容排障。
+
+
+## 补充专题
+- [Kubernetes 资源配额与 HPA 容量治理](./Kubernetes资源配额与HPA容量治理.md)：requests/limits、ResourceQuota、LimitRange、HPA 与扩容排障。
