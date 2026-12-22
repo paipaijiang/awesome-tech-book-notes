@@ -20,6 +20,13 @@ class LabelParserTests(unittest.TestCase):
         with self.assertRaises(ParseError):
             parse_labels('zone="a",zone="b"', 1)
 
+    def test_trailing_comma_rejected(self):
+        with self.assertRaises(ParseError):
+            parse_labels('job="api",', 1)
+
+    def test_empty_label_set(self):
+        self.assertEqual(parse_labels("", 1), {})
+
 
 class AnalyzeTests(unittest.TestCase):
     def test_counts_unique_series_and_label_values(self):
