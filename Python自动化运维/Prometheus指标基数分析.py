@@ -59,6 +59,8 @@ def parse_labels(raw: str | None, line_number: int) -> dict[str, str]:
         if not match:
             raise ParseError(f"line {line_number}: malformed label set near {raw[position:]!r}")
         name, encoded_value = match.groups()
+        if match.group(0).rstrip().endswith(",") and raw[match.end():].strip() == "":
+            raise ParseError(f"line {line_number}: trailing comma in label set")
         if name in labels:
             raise ParseError(f"line {line_number}: duplicate label {name!r}")
         labels[name] = decode_label_value(encoded_value, line_number)
