@@ -15,7 +15,8 @@
 - [GPU 内存带宽与计算瓶颈分析实战](./GPU内存带宽与计算瓶颈分析实战.md)
 - [GPU 性能分析实战：从 GPU 利用率到显存带宽、Kernel 时间线](./GPU性能分析实战：从GPU利用率到显存带宽、Kernel时间线.md)
 - [PyTorch GPU 性能基准测试实战](./PyTorch_GPU性能基准测试实战.md)
-- [GPU 性能基准测试 Python 脚本](./实验/GPU性能基准测试.py)\n- [HIP 矩阵乘法与 rocprofv3 Profiling 实验](./实验/hip-matmul-profiling/README.md)
+- [GPU 性能基准测试 Python 脚本](./实验/GPU性能基准测试.py)
+- [HIP 矩阵乘法与 rocprofv3 Profiling 实验](./实验/hip-matmul-profiling/README.md)
 
 ### 大模型推理
 - [KV Cache 入门与显存占用](./KVCache入门与显存占用.md)
