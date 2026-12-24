@@ -3,7 +3,8 @@
 本实验用同一组输入比较两个 HIP 矩阵乘法 Kernel：
 
 - **Naive**：每个线程计算输出矩阵的一个元素，直接从全局显存读取 A、B。
-- **Tiled**：使用 Workgroup 级共享内存（LDS）分块复用 A、B 数据，减少重复的全局显存访问。
+- **Tiled**：使用 16×16 Workgroup 级共享内存（LDS）分块复用 A、B 数据。
+- **Register-blocked Tiled**：每个线程计算 2×2 输出，16×16 线程协作产生 32×32 输出 tile，在寄存器中累积 4 个结果。
 
 随后使用 `rocprofv3` 采集 Kernel 时间线，观察两种实现的 Dispatch 时间和调用情况。
 
@@ -66,10 +67,10 @@ cmake --build build -j
 
 程序会：
 1. 初始化 A、B、C；
-2. 运行 naive 和 tiled 两个 Kernel；
+2. 运行 naive、tiled 和 register-blocked tiled 三个 Kernel；
 3. 使用 HIP Event 计时；
 4. 将 GPU 结果与 CPU 参考实现对比（输出元素不超过 4096 时全量检查，否则均匀抽样 4096 个输出）；
-5. 输出两种 Kernel 的平均耗时、估算 GFLOP/s 和最大绝对误差。
+5. 输出各 Kernel 的平均耗时、估算 GFLOP/s 和最大绝对误差。
 
 可以改变矩阵规模：
 
@@ -133,17 +134,17 @@ rocprofv3-avail --help
 | GPU 计数器 | 进一步判断访存、缓存或计算资源瓶颈 |
 | CPU 端到端耗时 | 避免只优化 Kernel，却忽略启动和同步成本 |
 
-预期上，Tiled Kernel 通过 LDS 复用输入 tile，有机会减少全局显存访问；但它不保证在所有矩阵规模和 GPU 上都更快。小矩阵可能受 Kernel 启动开销影响，固定 tile 也不一定适合所有架构。
+预期上，Tiled Kernel 通过 LDS 复用输入 tile，有机会减少全局显存访问。Register-blocked 版本增加寄存器中的数据复用，但也可能增加寄存器压力、降低 occupancy。两种优化都不保证在所有矩阵规模和 GPU 上更快。小矩阵可能受 Kernel 启动开销影响，固定 tile 也不一定适合所有架构。
 
 本实验不要预设“优化版一定快几倍”。请记录真实设备、ROCm 版本、矩阵规模、重复次数和测量结果。
 
 ## 8. 实验记录表
 
-| GPU / GFX 架构 | ROCm 版本 | N | Naive (ms) | Tiled (ms) | 加速比 | 最大误差 |
+| GPU / GFX 架构 | ROCm 版本 | N | Naive (ms) | Tiled (ms) | Register-blocked (ms) | 最大误差 |
 |---|---|---:|---:|---:|---:|---:|
-| 待填写 | 待填写 | 256 | 待测 | 待测 | 待算 | 待测 |
-| 待填写 | 待填写 | 512 | 待测 | 待测 | 待算 | 待测 |
-| 待填写 | 待填写 | 1024 | 待测 | 待测 | 待算 | 待测 |
+| 待填写 | 待填写 | 256 | 待测 | 待测 | 待测 | 待测 |
+| 待填写 | 待填写 | 512 | 待测 | 待测 | 待测 | 待测 |
+| 待填写 | 待填写 | 1024 | 待测 | 待测 | 待测 | 待测 |
 
 加速比定义为：
 
