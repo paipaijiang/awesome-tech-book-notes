@@ -102,29 +102,35 @@ float run_kernel(bool tiled, const float* da, const float* db, float* dc,
   return elapsed_ms / static_cast<float>(iters);
 }
 
-std::vector<float> cpu_reference(const std::vector<float>& a,
-                                 const std::vector<float>& b, int n) {
-  std::vector<float> c(static_cast<size_t>(n) * n, 0.0f);
-  for (int row = 0; row < n; ++row) {
-    for (int col = 0; col < n; ++col) {
-      float sum = 0.0f;
-      for (int k = 0; k < n; ++k) {
-        sum += a[static_cast<size_t>(row) * n + k] *
-               b[static_cast<size_t>(k) * n + col];
-      }
-      c[static_cast<size_t>(row) * n + col] = sum;
-    }
-  }
-  return c;
-}
+struct ValidationResult {
+  float max_error;
+  size_t checked_elements;
+};
 
-float max_abs_error(const std::vector<float>& actual,
-                    const std::vector<float>& expected) {
-  float result = 0.0f;
-  for (size_t i = 0; i < actual.size(); ++i) {
-    result = std::max(result, std::fabs(actual[i] - expected[i]));
+ValidationResult validate_output(const std::vector<float>& actual,
+                                 const std::vector<float>& a,
+                                 const std::vector<float>& b, int n) {
+  const size_t total = static_cast<size_t>(n) * n;
+  constexpr size_t MAX_CHECKS = 4096;
+  const size_t checks = std::min(total, MAX_CHECKS);
+  float max_error = 0.0f;
+
+  // Validate every output for small matrices. For larger matrices, sample
+  // evenly across the flattened output to keep CPU reference work bounded.
+  for (size_t sample = 0; sample < checks; ++sample) {
+    const size_t index = checks == total
+                             ? sample
+                             : sample * (total - 1) / (checks - 1);
+    const int row = static_cast<int>(index / n);
+    const int col = static_cast<int>(index % n);
+    float expected = 0.0f;
+    for (int k = 0; k < n; ++k) {
+      expected += a[static_cast<size_t>(row) * n + k] *
+                  b[static_cast<size_t>(k) * n + col];
+    }
+    max_error = std::max(max_error, std::fabs(actual[index] - expected));
   }
-  return result;
+  return {max_error, checks};
 }
 
 int main(int argc, char** argv) {
