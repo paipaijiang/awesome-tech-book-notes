@@ -206,11 +206,13 @@ int main(int argc, char** argv) {
     std::cout << std::fixed << std::setprecision(4)
               << "\n[Naive]\nAverage kernel time: " << naive_ms << " ms\n"
               << "Estimated throughput: " << naive_gflops << " GFLOP/s\n"
-              << "Max absolute error: " << naive_error << "\n"
+              << "Max absolute error (sampled): " << naive_error << "\n"
+              << "Outputs checked: " << naive_validation.checked_elements << "\n"
               << "Correct: " << (naive_ok ? "yes" : "NO") << "\n"
               << "\n[Tiled LDS]\nAverage kernel time: " << tiled_ms << " ms\n"
               << "Estimated throughput: " << tiled_gflops << " GFLOP/s\n"
-              << "Max absolute error: " << tiled_error << "\n"
+              << "Max absolute error (sampled): " << tiled_error << "\n"
+              << "Outputs checked: " << tiled_validation.checked_elements << "\n"
               << "Correct: " << (tiled_ok ? "yes" : "NO") << "\n"
               << "\nTiled speedup over naive: " << speedup << "x\n";
 
