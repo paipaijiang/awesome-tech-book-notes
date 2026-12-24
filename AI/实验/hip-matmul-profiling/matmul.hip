@@ -191,9 +191,10 @@ int main(int argc, char** argv) {
     const float tiled_ms = run_kernel(true, da, db, dc, n, warmup, iters);
     check_hip(hipMemcpy(c_tiled.data(), dc, bytes, hipMemcpyDeviceToHost), "copy tiled result");
 
-    const auto reference = cpu_reference(a, b, n);
-    const float naive_error = max_abs_error(c_naive, reference);
-    const float tiled_error = max_abs_error(c_tiled, reference);
+    const auto naive_validation = validate_output(c_naive, a, b, n);
+    const auto tiled_validation = validate_output(c_tiled, a, b, n);
+    const float naive_error = naive_validation.max_error;
+    const float tiled_error = tiled_validation.max_error;
     constexpr float tolerance = 1e-3f;
     const bool naive_ok = naive_error <= tolerance;
     const bool tiled_ok = tiled_error <= tolerance;
