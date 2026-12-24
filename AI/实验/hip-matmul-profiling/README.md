@@ -68,7 +68,7 @@ cmake --build build -j
 1. 初始化 A、B、C；
 2. 运行 naive 和 tiled 两个 Kernel；
 3. 使用 HIP Event 计时；
-4. 将 GPU 结果与 CPU 参考实现对比；
+4. 将 GPU 结果与 CPU 参考实现对比（输出元素不超过 4096 时全量检查，否则均匀抽样 4096 个输出）；
 5. 输出两种 Kernel 的平均耗时、估算 GFLOP/s 和最大绝对误差。
 
 可以改变矩阵规模：
