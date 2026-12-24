@@ -7,6 +7,7 @@
 ### GPU 与计算基础
 - [AMD GPU 架构与 ROCm 核心概念](./AMD_GPU架构与ROCm核心概念.md)
 - [ROCm 技术栈入门与环境排障](./ROCm技术栈入门与环境排障.md)
+- [ROCm 性能剖析实战：使用 rocprofv3 定位 Kernel 与访存瓶颈](./ROCm性能剖析实战：使用rocprofv3定位Kernel与访存瓶颈.md)
 - [GPU 显存、算力与 Tensor Core 入门](./GPU显存算力与TensorCore入门.md)
 - [CUDA 与 Tensor Core 的区别](./CUDA与TensorCore的区别.md)
 - [Tensor Core 与 CUDA Core：GPU 算力单元通俗讲解](./Tensor_Core与CUDA_Core：GPU算力单元通俗讲解.md)
