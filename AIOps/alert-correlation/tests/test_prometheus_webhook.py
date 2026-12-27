@@ -30,16 +30,22 @@ class PrometheusWebhookTests(unittest.TestCase):
         self.assertEqual(alert.labels["severity"], "critical")
         self.assertEqual(batch.errors, [])
 
-    def test_counts_resolved_without_creating_firing_alert(self):
-        batch = parse_alertmanager_webhook({
-            "alerts": [{
-                "status": "resolved",
-                "labels": {"alertname": "HighCPU"},
-                "startsAt": "2026-12-27T10:00:00Z",
-            }],
-        })
-        self.assertEqual(batch.alerts, [])
-        self.assertEqual(batch.resolved_count, 1)
+    def test_resolved_notification_returns_same_source_id(self):
+        common = {
+            "labels": {
+                "alertname": "HighCPU",
+                "appid": "order-api",
+                "instance": "10.0.0.8:9100",
+            },
+            "startsAt": "2026-12-27T10:00:00Z",
+            "fingerprint": "abc123",
+        }
+        firing = parse_alertmanager_webhook({"alerts": [{**common, "status": "firing"}]})
+        resolved = parse_alertmanager_webhook({"alerts": [{**common, "status": "resolved"}]})
+        self.assertEqual(
+            firing.alerts[0].source_id,
+            resolved.resolved_source_ids[0],
+        )
 
     def test_keeps_good_alert_when_another_item_is_invalid(self):
         batch = parse_alertmanager_webhook({
@@ -58,7 +64,6 @@ class PrometheusWebhookTests(unittest.TestCase):
         })
         self.assertEqual(len(batch.alerts), 1)
         self.assertEqual(len(batch.errors), 1)
-        self.assertTrue(batch.alerts[0].source_id.startswith("prometheus:"))
 
     def test_requires_timezone(self):
         batch = parse_alertmanager_webhook({

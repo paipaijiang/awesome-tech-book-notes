@@ -1,8 +1,7 @@
 """Adapter for Prometheus Alertmanager webhook payloads.
 
-This module maps firing alerts into the project's normalized Alert model.
-Resolved notifications are reported separately because the demo engine does
-not yet implement alert-resolution or incident-closing semantics.
+Firing notifications become normalized Alert objects. Resolved notifications
+produce source IDs that can be sent to the API's resolve endpoint.
 """
 from __future__ import annotations
 
@@ -18,7 +17,7 @@ from .models import Alert
 @dataclass
 class WebhookBatch:
     alerts: list[Alert] = field(default_factory=list)
-    resolved_count: int = 0
+    resolved_source_ids: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
 
 
@@ -52,18 +51,14 @@ def _stable_fingerprint(labels: dict[str, str], starts_at: datetime) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:24]
 
 
+def _source_id(item: dict[str, Any], labels: dict[str, str]) -> str:
+    starts_at = _parse_time(item.get("startsAt"), "startsAt")
+    fingerprint = _as_text(item.get("fingerprint")) or _stable_fingerprint(labels, starts_at)
+    return f"prometheus:{fingerprint}:{starts_at.isoformat()}"
+
+
 def parse_alertmanager_webhook(payload: dict[str, Any]) -> WebhookBatch:
-    """Parse one Alertmanager webhook body without losing per-alert errors.
-
-    Required mapping:
-    - app_id: appid, app_id, or service label
-    - resource: instance, pod, container, or namespace label
-    - alert_name: alertname label
-    - starts_at: startsAt timestamp
-
-    Only status=firing is emitted as an Alert. Resolved notifications are
-    counted but not converted into new firing events.
-    """
+    """Parse one webhook body while preserving per-alert errors."""
     if not isinstance(payload, dict):
         raise ValueError("webhook payload must be an object")
     raw_alerts = payload.get("alerts")
@@ -76,12 +71,6 @@ def parse_alertmanager_webhook(payload: dict[str, Any]) -> WebhookBatch:
             if not isinstance(item, dict):
                 raise ValueError("alert item must be an object")
             status = (_as_text(item.get("status")) or "firing").lower()
-            if status == "resolved":
-                batch.resolved_count += 1
-                continue
-            if status != "firing":
-                raise ValueError(f"unsupported alert status: {status}")
-
             raw_labels = item.get("labels") or {}
             if not isinstance(raw_labels, dict):
                 raise ValueError("labels must be an object")
@@ -90,6 +79,13 @@ def parse_alertmanager_webhook(payload: dict[str, Any]) -> WebhookBatch:
                 for key, value in raw_labels.items()
                 if _as_text(key) is not None and _as_text(value) is not None
             }
+
+            source_id = _source_id(item, labels)
+            if status == "resolved":
+                batch.resolved_source_ids.append(source_id)
+                continue
+            if status != "firing":
+                raise ValueError(f"unsupported alert status: {status}")
 
             app_id = (
                 _as_text(labels.get("appid"))
@@ -110,19 +106,13 @@ def parse_alertmanager_webhook(payload: dict[str, Any]) -> WebhookBatch:
             if not alert_name:
                 raise ValueError("missing labels.alertname")
 
-            starts_at = _parse_time(item.get("startsAt"), "startsAt")
-            fingerprint = (
-                _as_text(item.get("fingerprint"))
-                or _stable_fingerprint(labels, starts_at)
-            )
-            source_id = f"prometheus:{fingerprint}:{starts_at.isoformat()}"
             batch.alerts.append(
                 Alert(
                     source_id=source_id,
                     app_id=app_id,
                     resource=resource,
                     alert_name=alert_name,
-                    starts_at=starts_at,
+                    starts_at=_parse_time(item.get("startsAt"), "startsAt"),
                     labels=labels,
                 )
             )

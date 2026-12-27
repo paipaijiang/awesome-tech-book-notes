@@ -72,13 +72,44 @@ class EngineTests(unittest.TestCase):
         first = engine.process(make_alert("source-1", minute=0, resource="pod/a"))
         second = engine.process(make_alert("source-2", minute=11, resource="pod/b"))
         self.assertEqual(second.action, "CREATED")
-
         result = engine.process(make_alert("source-3", minute=5.5, resource="pod/c"))
         self.assertEqual(result.action, "AMBIGUOUS")
         self.assertNotIn(result.incident.incident_id, {
             first.incident.incident_id, second.incident.incident_id
         })
         self.assertEqual(len(engine.incidents), 3)
+
+    def test_incident_closes_only_after_all_alerts_resolve(self):
+        engine = CorrelationEngine(threshold=45)
+        first = engine.process(make_alert("source-1"))
+        second = engine.process(make_alert("source-2", minute=1))
+        self.assertEqual(first.incident.incident_id, second.incident.incident_id)
+
+        partial = engine.resolve("source-1", BASE + timedelta(minutes=2))
+        self.assertEqual(partial["incident_status"], "ACTIVE")
+        self.assertEqual(partial["resolved_alerts"], 1)
+
+        complete = engine.resolve("source-2", BASE + timedelta(minutes=3))
+        self.assertEqual(complete["incident_status"], "RESOLVED")
+        self.assertEqual(complete["resolved_alerts"], 2)
+        self.assertIsNotNone(first.incident.resolved_at)
+
+    def test_resolved_incident_is_not_reused(self):
+        engine = CorrelationEngine(threshold=45)
+        first = engine.process(make_alert("source-1"))
+        engine.resolve("source-1", BASE + timedelta(minutes=1))
+        later = engine.process(make_alert("source-2", minute=2))
+        self.assertEqual(later.action, "CREATED")
+        self.assertNotEqual(first.incident.incident_id, later.incident.incident_id)
+
+    def test_resolution_is_idempotent_and_unknown_source_rejected(self):
+        engine = CorrelationEngine()
+        engine.process(make_alert("source-1"))
+        at = BASE + timedelta(minutes=1)
+        self.assertTrue(engine.resolve("source-1", at)["changed"])
+        self.assertFalse(engine.resolve("source-1", at)["changed"])
+        with self.assertRaises(KeyError):
+            engine.resolve("missing", at)
 
     def test_naive_datetime_is_rejected(self):
         with self.assertRaises(ValueError):

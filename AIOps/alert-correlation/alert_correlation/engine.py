@@ -1,7 +1,7 @@
-"""In-memory alert deduplication and correlation engine."""
+"""In-memory alert deduplication, correlation, and resolution engine."""
 
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from .fingerprint import make_fingerprint
 from .models import Alert, Incident, ProcessResult
@@ -19,10 +19,11 @@ class CorrelationEngine:
             raise ValueError("threshold must be between 0 and 100")
         self.incidents: list[Incident] = []
         self._source_to_incident: dict[str, str] = {}
+        self._resolved_sources: set[str] = set()
         self._counter = 0
 
     def process(self, alert: Alert) -> ProcessResult:
-        """Process one alert; repeated source IDs are idempotent in this process."""
+        """Process one alert; repeated source IDs are idempotent."""
         existing_id = self._source_to_incident.get(alert.source_id)
         if existing_id:
             incident = self._find_incident(existing_id)
@@ -38,6 +39,9 @@ class CorrelationEngine:
         candidates: list[tuple[int, Incident, list[str]]] = []
 
         for incident in self.incidents:
+            # Resolved incidents are historical records, not merge candidates.
+            if incident.status != "ACTIVE":
+                continue
             delta = abs(alert.starts_at - incident.last_seen_at)
             if delta > timedelta(seconds=self.window_seconds):
                 continue
@@ -54,9 +58,7 @@ class CorrelationEngine:
                     action="AMBIGUOUS",
                     incident=incident,
                     score=best_score,
-                    reasons=[
-                        "多个候选事件最高分并列，已创建独立事件，等待人工确认"
-                    ],
+                    reasons=["多个候选事件最高分并列，已创建独立事件，等待人工确认"],
                 )
             if best_score >= self.threshold:
                 _, incident, reasons = best[0]
@@ -72,6 +74,43 @@ class CorrelationEngine:
             score=0,
             reasons=["没有候选事件达到关联阈值，创建新事件"],
         )
+
+    def resolve(self, source_id: str, resolved_at: datetime) -> dict[str, object]:
+        """Resolve one alert instance; close its incident only when all alerts resolve."""
+        if resolved_at.tzinfo is None or resolved_at.utcoffset() is None:
+            raise ValueError("resolved_at must be timezone-aware")
+        incident_id = self._source_to_incident.get(source_id)
+        if incident_id is None:
+            raise KeyError(f"unknown source_id: {source_id}")
+
+        incident = self._find_incident(incident_id)
+        if source_id in self._resolved_sources:
+            return {
+                "changed": False,
+                "incident_id": incident_id,
+                "incident_status": incident.status,
+                "resolved_alerts": sum(
+                    alert.source_id in self._resolved_sources
+                    for alert in incident.alerts
+                ),
+                "alert_count": len(incident.alerts),
+            }
+
+        self._resolved_sources.add(source_id)
+        resolved_count = sum(
+            alert.source_id in self._resolved_sources
+            for alert in incident.alerts
+        )
+        if resolved_count == len(incident.alerts):
+            incident.status = "RESOLVED"
+            incident.resolved_at = resolved_at
+        return {
+            "changed": True,
+            "incident_id": incident_id,
+            "incident_status": incident.status,
+            "resolved_alerts": resolved_count,
+            "alert_count": len(incident.alerts),
+        }
 
     def _new_incident(self, alert: Alert) -> Incident:
         self._counter += 1
@@ -104,20 +143,16 @@ class CorrelationEngine:
         if any(item.app_id == alert.app_id for item in previous):
             score += 35
             reasons.append("同一应用")
-
         if any(item.resource == alert.resource for item in previous):
             score += 30
             reasons.append("同一资源")
-
         if any(item.fingerprint == alert.fingerprint for item in previous):
             score += 25
             reasons.append("告警指纹相同")
-
         if delta <= timedelta(minutes=2):
             score += 10
             reasons.append("时间间隔不超过 2 分钟")
         elif delta <= timedelta(seconds=600):
             score += 5
             reasons.append("时间间隔处于关联窗口内")
-
         return min(score, 100), reasons

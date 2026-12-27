@@ -35,6 +35,8 @@ class Incident:
     created_at: datetime
     last_seen_at: datetime
     alerts: list[Alert] = field(default_factory=list)
+    status: str = "ACTIVE"
+    resolved_at: datetime | None = None
 
     @property
     def app_ids(self) -> set[str]:

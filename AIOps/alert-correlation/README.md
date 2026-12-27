@@ -6,114 +6,118 @@
 
 - 规范化告警标签并生成稳定 SHA-256 指纹；
 - 使用 source_id 实现重复投递幂等；
-- 按时间窗口筛选候选事件；
-- 根据应用、资源、告警指纹和时间接近程度计算可解释分数；
-- 最高分并列时拒绝自动合并，避免随意选择；
-- 提供 Alertmanager webhook 适配器，把 firing 告警映射为统一 Alert；
-- 对 resolved 通知单独计数，不伪装成新告警，也不擅自关闭事件；
-- 单条告警格式错误时保留同批次其他有效告警；
-- 使用 unittest 验证核心逻辑、API 和 webhook 映射。
+- 按时间窗口筛选候选事件，并输出可解释的关联分数；
+- 最高分并列时拒绝自动合并；
+- 适配 Alertmanager firing / resolved 通知；
+- 逐条恢复告警实例，只有事件内全部告警恢复后才关闭事件；
+- 将恢复事件写入 SQLite，应用重启后重放恢复状态；
+- 支持按 ACTIVE / RESOLVED 查询事件；
+- 使用 unittest 覆盖引擎、API、持久化和 webhook 映射。
 
-## 环境
+## 环境与启动
 
 - Python 3.10+
-- 核心引擎：仅 Python 标准库
 - HTTP API：FastAPI + Uvicorn
-- 持久化：SQLite（Python 内置 sqlite3）
-
-安装 API 依赖：
+- 持久化：SQLite
 
 ```bash
 pip install -r requirements.txt
-```
-
-## 目录
-
-```text
-alert-correlation/
-├── README.md
-├── requirements.txt
-├── alert_correlation/
-│   ├── app.py
-│   ├── __init__.py
-│   ├── models.py
-│   ├── fingerprint.py
-│   ├── engine.py
-│   └── prometheus_webhook.py
-└── tests/
-    ├── test_engine.py
-    ├── test_api.py
-    └── test_prometheus_webhook.py
-```
-
-## 快速开始
-
-在本目录执行：
-
-```bash
 python -m unittest discover -s tests -v
-```
-
-## 启动 HTTP API
-
-安装依赖后执行：
-
-```bash
 uvicorn alert_correlation.app:app --reload
 ```
 
-- `GET /health`：健康检查
-- `POST /alerts`：接收一条标准化告警
-- `GET /incidents`：查询事件列表
-- `GET /incidents/{incident_id}`：查询事件详情
-- `http://127.0.0.1:8000/docs`：交互式接口文档
+默认数据库文件为当前目录下的 `alert-correlation.db`，可通过 `ALERT_DB_PATH` 指定。接口文档：`http://127.0.0.1:8000/docs`。
 
-默认数据库文件为当前目录下的 `alert-correlation.db`，可通过 `ALERT_DB_PATH` 指定路径。服务启动时会按数据库写入顺序重放告警，恢复内存关联状态。
+## API
 
-## 接入 Prometheus Alertmanager
+| 方法 | 路径 | 作用 |
+|---|---|---|
+| GET | `/health` | 健康检查 |
+| POST | `/alerts` | 接收一条标准化告警 |
+| POST | `/alerts/{source_id}/resolve` | 恢复一条告警实例 |
+| GET | `/incidents` | 查询事件列表，可按状态过滤 |
+| GET | `/incidents/{incident_id}` | 查询事件详情 |
 
-当前 API 的 `POST /alerts` 接收项目定义的统一 JSON，并不是 Alertmanager 原生 webhook。适配器已经独立实现，调用方可在 webhook 路由中先转换，再逐条交给关联引擎：
+### 接收告警
 
-```python
-from alert_correlation.prometheus_webhook import parse_alertmanager_webhook
-
-batch = parse_alertmanager_webhook(request_json)
-for alert in batch.alerts:
-    result = engine.process(alert)
-
-# batch.errors 应写入采集错误日志或死信队列
-# batch.resolved_count 只表示收到的恢复通知数量
+```bash
+curl -X POST http://127.0.0.1:8000/alerts \
+  -H "Content-Type: application/json" \
+  -d '{
+    "source_id": "prometheus:abc123:2026-12-27T10:00:00+00:00",
+    "app_id": "order-api",
+    "resource": "pod/order-api-7d9",
+    "alert_name": "CPU_HIGH",
+    "starts_at": "2026-12-27T10:00:00+00:00",
+    "labels": {"severity": "critical"}
+  }'
 ```
 
-字段映射规则：
+### 恢复一条告警
 
-| Alertmanager 字段 | 统一模型字段 | 说明 |
-|---|---|---|
-| `alerts[].labels.appid` / `app_id` / `service` | `app_id` | 按顺序回退 |
-| `labels.instance` / `pod` / `container` / `namespace` | `resource` | 资源定位字段 |
-| `labels.alertname` | `alert_name` | 告警规则名称 |
-| `startsAt` | `starts_at` | 必须带时区 |
-| `fingerprint` + `startsAt` | `source_id` | 用于重复投递幂等 |
+```bash
+curl -X POST http://127.0.0.1:8000/alerts/prometheus%3Aabc123%3A2026-12-27T10%3A00%3A00%2B00%3A00/resolve \
+  -H "Content-Type: application/json" \
+  -d '{"resolved_at":"2026-12-27T10:08:00+00:00"}'
+```
 
-示例：
+响应中的 `incident_status` 可能是：
+
+- `ACTIVE`：事件内仍有未恢复告警；
+- `RESOLVED`：事件内所有已接收告警均已恢复。
+
+重复提交同一恢复通知是幂等的，返回 `changed=false`。不存在的 source_id 返回 404。恢复时间必须包含时区。
+
+### 按状态查询
+
+```bash
+curl "http://127.0.0.1:8000/incidents?status=ACTIVE"
+curl "http://127.0.0.1:8000/incidents?status=RESOLVED"
+```
+
+## Alertmanager webhook 映射
+
+`parse_alertmanager_webhook(payload)` 返回三类数据：
+
+- `alerts`：可交给 `engine.process()` 的 firing 告警；
+- `resolved_source_ids`：应调用 resolve 接口的告警实例 ID；
+- `errors`：逐条格式错误，建议写入采集错误日志或死信队列。
 
 ```python
 batch = parse_alertmanager_webhook(payload)
-print("有效告警：", len(batch.alerts))
-print("恢复通知：", batch.resolved_count)
-print("格式错误：", batch.errors)
+
+for alert in batch.alerts:
+    engine.process(alert)
+
+for source_id in batch.resolved_source_ids:
+    # 在 HTTP 适配层调用 POST /alerts/{source_id}/resolve
+    resolve_alert_instance(source_id)
+
+for error in batch.errors:
+    logger.warning("invalid alertmanager item: %s", error)
 ```
 
-### 为什么不直接把 resolved 当成新告警？
+firing 与 resolved 必须使用同一 fingerprint 和 startsAt 才能映射到同一个 source_id。实际接入前要核对 Alertmanager 版本、标签约定和通知模板；若 webhook 被中间层改写，应使用稳定的告警实例 ID，不要自行拼接不稳定字段。
 
-Alertmanager 的 resolved 表示同一告警实例已恢复。当前 `Alert` 模型和关联引擎只处理告警触发及事件归属，没有实现告警实例状态更新、事件关闭和迟到恢复通知处理。因此适配器只统计 resolved 数量，避免把恢复通知错误地创建成一条新的 firing 事件。生产接入必须补充 alert instance 状态表，并按 fingerprint 及生命周期时间更新状态。
+## 事件关闭规则
 
-### 接入前必须确认的标签
+假设一个事件包含 A、B、C 三条告警：
 
-不同团队的 Prometheus 标签约定可能不同。若实际环境使用 `application`、`app` 或其他标签名，应显式修改映射表，不要静默猜测。没有应用标识或资源标识的告警会进入 errors，等待补充映射规则。
+1. A 恢复：事件仍为 ACTIVE；
+2. B 恢复：事件仍为 ACTIVE；
+3. C 恢复：事件变为 RESOLVED。
+
+这是教学项目的简化规则。生产系统通常还要考虑恢复延迟、抖动、告警重新 firing、事件静默、人工关闭、迟到通知、告警实例身份变化，以及服务级别的关闭策略。不要仅凭一条告警恢复就关闭整个故障事件。
+
+## SQLite 表
+
+- `accepted_alerts`：保存首次接收的 firing 告警；
+- `resolved_alerts`：保存已处理的恢复通知，source_id 为主键。
+
+启动时先重放 firing，再重放 resolved，以恢复事件状态。SQLite 与内存引擎之间通过“复制引擎状态—持久化—发布新状态”降低单进程下写入失败导致的内存/数据库不一致风险。
 
 ## 重要边界
 
-这是单进程教学实现。SQLite 保存接收记录，但关联引擎仍在内存中，并在启动时通过重放恢复；多 worker 状态不共享，也没有完整的数据库事务一致性和并发协调。生产环境还需要数据库唯一约束、事务、并发控制、鉴权、限流、租户隔离、告警恢复状态、拓扑方向与有效期、规则版本、审计日志，以及人工合并/拆分能力。
+这是单进程教学实现。RLock 只保护当前进程，不是分布式锁；多 worker 各自拥有独立内存状态，不能直接横向扩容。生产环境需要数据库事务与唯一约束、并发协调、鉴权、限流、租户隔离、审计、状态迁移、事件人工合并/拆分、数据保留策略和监控告警。
 
-本项目中的应用名和告警均为虚构示例。请勿直接接入生产环境。
+本项目不连接真实监控平台，不执行生产变更。示例应用名和告警均为虚构内容。
