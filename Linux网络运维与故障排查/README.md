@@ -31,3 +31,7 @@ Windows PowerShell 可使用 `python` 代替 `python3`。脚本使用 Python 标
 
 ## 补充专题
 - [TLS 证书与 HTTPS 链路排障](./TLS证书与HTTPS链路排障.md)：DNS、TCP、SNI、证书链、代理和 HTTP 分层定位。
+
+
+## 新增专题
+- [tcpdump 抓包与网络分层诊断](./tcpdump抓包与网络分层诊断.md)：过滤表达式、TCP 现象识别、抓包边界和敏感数据保护。

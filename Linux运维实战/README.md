@@ -55,3 +55,7 @@ bash 服务健康检查.sh ssh
 
 ## 补充专题
 - [Linux 备份、恢复与校验实战](./Linux备份恢复与校验实战.md)：RPO/RTO、文件归档、校验、恢复演练和备份风险。
+
+
+## 新增专题
+- [定时任务与 systemd timer 运维实践](./定时任务与systemd_timer运维实践.md)：Cron、systemd unit、日志、互斥和失败恢复。

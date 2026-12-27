@@ -43,3 +43,7 @@ Windows PowerShell 可将 `python3` 替换为 `python`，并传入实际日志�
 
 ## 补充专题
 - [Linux 日志轮转与 journald 排查](./Linux日志轮转与journald排查.md)：logrotate、日志句柄、journal 容量和保留策略。
+
+
+## 新增专题
+- [结构化日志与 TraceID 关联排障](./结构化日志与TraceID关联排障.md)：使用统一字段、TraceID、SpanID 和时间线串联分布式请求。

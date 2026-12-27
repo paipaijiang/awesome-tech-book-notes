@@ -53,5 +53,5 @@ bash 网络连接快照.sh
 - [Linux 磁盘空间与 inode 故障排查](./Linux磁盘空间与inode故障排查.md)：容量、inode、du/df 差异及已删除但仍被进程持有的文件。
 
 
-## 补充专题
-- [Linux 磁盘空间与 inode 故障排查](./Linux磁盘空间与inode故障排查.md)：容量、inode、du/df 差异及已删除但仍被进程持有的文件。
+## 新增专题
+- [vmstat 与 pidstat 联合定位性能瓶颈](./vmstat与pidstat联合定位性能瓶颈.md)：从整机运行队列、CPU、内存和 I/O 关联到具体进程。

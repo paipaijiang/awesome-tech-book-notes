@@ -11,6 +11,8 @@
 - [Grafana 仪表盘与 Prometheus 告警实践](./Grafana仪表盘与Prometheus告警实践.md)：服务概览面板、PromQL、告警规则验证和告警设计原则。
 - [SLO 错误预算与燃烧率实战](./SLO错误预算与燃烧率实战.md)：理解错误预算、燃烧率、多窗口告警，并使用 Python 离线计算。
 
+- [Prometheus 直方图分位数与延迟分析](./Prometheus直方图分位数与延迟分析.md)：Histogram、P95/P99、PromQL 聚合和桶边界设计。
+
 ## 后续学习方向
 
 - Trace 上下文传播、采样和性能排查
