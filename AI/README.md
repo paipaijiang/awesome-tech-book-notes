@@ -19,6 +19,7 @@
 - [HIP 矩阵乘法与 rocprofv3 Profiling 实验](./实验/hip-matmul-profiling/README.md)
 
 ### 大模型推理
+- [RAG 检索链路与离线评估实战](./RAG检索链路与离线评估实战.md)：从切分、召回、重排到离线评估和回归测试。
 - [KV Cache 入门与显存占用](./KVCache入门与显存占用.md)
 - [大模型推理服务容量估算与压测方法实战](./大模型推理服务容量估算与压测方法实战.md)
 - [Prefill 与 Decode 原理及推理性能排障](./Prefill与Decode原理及推理性能排障.md)

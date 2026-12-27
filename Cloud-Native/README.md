@@ -9,6 +9,8 @@
 - [Kubernetes Service、DNS 与服务发现](./Kubernetes_Service_DNS与服务发现.md)：Service 类型、EndpointSlice、集群 DNS 和连通性排查。
 - [Kubernetes 滚动发布与回滚排障](./Kubernetes滚动发布与回滚排障.md)：Deployment 发布策略、Pod 卡点、证据采集、回滚和发布后验证。
 
+- [Kubernetes 配置管理与 Secret 安全实践](./Kubernetes配置管理与Secret安全实践.md)：配置生效机制、RBAC、密钥轮换和发布验证。
+
 ## 后续学习方向
 
 - Docker 镜像、容器生命周期和存储
@@ -17,10 +19,6 @@
 - requests / limits、HPA、VPA 与容量规划
 - NetworkPolicy、CNI 和集群网络故障
 - 集群日常巡检、升级和故障演练
-
-
-## 补充专题
-- [Kubernetes 资源配额与 HPA 容量治理](./Kubernetes资源配额与HPA容量治理.md)：requests/limits、ResourceQuota、LimitRange、HPA 与扩容排障。
 
 
 ## 补充专题
