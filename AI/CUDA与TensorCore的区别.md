@@ -73,3 +73,37 @@
 - NVIDIA CUDA C++ Programming Guide：https://docs.nvidia.com/cuda/cuda-c-programming-guide/
 - NVIDIA cuBLAS 文档：https://docs.nvidia.com/cuda/cublas/
 - NVIDIA cuDNN 文档：https://docs.nvidia.com/deeplearning/cudnn/
+
+
+## 9. 精度、算子与性能并不是一回事
+
+Tensor Core 能执行多种矩阵乘加数据类型/精度路径，但具体支持取决于 GPU 架构和软件版本。常见术语：
+- FP32：单精度浮点，范围和精度较高，计算与存储成本相对较大。
+- TF32：在支持的 NVIDIA 架构上用于加速部分 FP32 矩阵计算的格式/执行模式，输入精度低于完整 FP32，累加通常采用 FP32。
+- FP16 / BF16：16 位浮点格式，适合降低显存占用和加速部分 AI 算子；动态范围和精度特征不同。
+- FP8：更低位宽格式，常用于支持它的硬件和训练/推理路径，需要关注缩放与数值稳定性。
+
+不能只看模型配置里写了某种 dtype，就认定所有算子都以该格式执行。框架可能对部分算子做类型转换或使用不同累加精度。
+
+## 10. 如何验证 Tensor Core 路径
+
+建议从三个层面交叉验证：
+1. 框架层：确认模型、算子和 dtype 配置。
+2. 性能分析层：使用 Nsight Systems 观察 CPU/GPU 时间线、kernel 启动和同步；使用 Nsight Compute 分析选定 kernel 的硬件指标。
+3. 业务层：对比相同输入分布下的吞吐、P50/P95/P99、显存峰值和数值误差。
+
+可用工具（具体选项随版本变化）：
+
+\`\`\`bash
+nvidia-smi
+nsys profile --trace=cuda,nvtx -o profile_report python inference.py
+ncu --set basic -o kernel_report python matmul_benchmark.py
+\`\`\`
+
+Profiler 本身会带来开销；先用短时、可复现的基准定位，再做详细采样。不要把 profiling 时的延迟直接当作线上延迟。
+
+## 11. Roofline 思路：算力还是带宽？
+
+算术强度可粗略理解为“每搬运一个字节数据做多少次运算”。矩阵乘法可能受计算吞吐限制，也可能受显存带宽、数据布局、缓存命中或通信限制。即使 Tensor Core 使用率高，整体服务仍可能被 CPU Tokenizer、数据搬运、网络通信或批处理等待拖慢。
+
+因此，判断优化收益时要明确瓶颈位置，而不是看到 Tensor Core 就默认要优化矩阵乘法。
