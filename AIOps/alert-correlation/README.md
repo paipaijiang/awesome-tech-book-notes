@@ -34,7 +34,8 @@ uvicorn alert_correlation.app:app --reload
 |---|---|---|
 | GET | `/health` | 健康检查 |
 | POST | `/alerts` | 接收一条标准化告警 |
-| POST | `/alerts/{source_id}/resolve` | 恢复一条告警实例 |
+| POST | `/alerts/{source_id}/resolve` | 恢复一条告警实例（标准化接口） |
+| POST | `/webhooks/alertmanager` | 接收原生 Alertmanager webhook 批次 |
 | GET | `/incidents` | 查询事件列表，可按状态过滤 |
 | GET | `/incidents/{incident_id}` | 查询事件详情 |
 
@@ -75,29 +76,80 @@ curl "http://127.0.0.1:8000/incidents?status=ACTIVE"
 curl "http://127.0.0.1:8000/incidents?status=RESOLVED"
 ```
 
-## Alertmanager webhook 映射
+## Alertmanager webhook 直接接入
 
-`parse_alertmanager_webhook(payload)` 返回三类数据：
+服务提供 POST /webhooks/alertmanager，可以直接接收 Alertmanager 原生 JSON，不需要调用方先运行 Python 适配器。
 
-- `alerts`：可交给 `engine.process()` 的 firing 告警；
-- `resolved_source_ids`：应调用 resolve 接口的告警实例 ID；
-- `errors`：逐条格式错误，建议写入采集错误日志或死信队列。
+~~~bash
+curl -X POST http://127.0.0.1:8000/webhooks/alertmanager \
+  -H "Content-Type: application/json" \
+  -d '{
+    "receiver": "ops-webhook",
+    "status": "firing",
+    "version": "4",
+    "groupKey": "{}:{alertname=\"HighCPU\"}",
+    "alerts": [{
+      "status": "firing",
+      "labels": {
+        "alertname": "HighCPU",
+        "appid": "order-api",
+        "instance": "10.0.0.8:9100",
+        "severity": "critical"
+      },
+      "startsAt": "2026-12-27T10:00:00Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "fingerprint": "abc123"
+    }]
+  }'
+~~~
 
-```python
-batch = parse_alertmanager_webhook(payload)
+响应示例：
 
-for alert in batch.alerts:
-    engine.process(alert)
+~~~json
+{
+  "accepted": 1,
+  "duplicates": 0,
+  "resolved": 0,
+  "errors": []
+}
+~~~
 
-for source_id in batch.resolved_source_ids:
-    # 在 HTTP 适配层调用 POST /alerts/{source_id}/resolve
-    resolve_alert_instance(source_id)
+字段含义：
 
-for error in batch.errors:
-    logger.warning("invalid alertmanager item: %s", error)
-```
+- accepted：本次新接收并持久化的 firing 告警数；
+- duplicates：按 source_id 判定为重复投递的数量；
+- resolved：本次成功处理的恢复告警实例数；
+- errors：逐条解析失败或找不到待恢复 source_id 的错误。单条错误不会阻止同批次其他有效记录处理。
 
-firing 与 resolved 必须使用同一 fingerprint 和 startsAt 才能映射到同一个 source_id。实际接入前要核对 Alertmanager 版本、标签约定和通知模板；若 webhook 被中间层改写，应使用稳定的告警实例 ID，不要自行拼接不稳定字段。
+重复 webhook 可安全重试。有效告警和恢复记录在一个 SQLite 事务中持久化；若持久化失败，接口返回 503，内存状态不会发布。恢复时间使用服务接收时间；当前示例没有使用 Alertmanager 的 endsAt 作为恢复时间。
+
+### Alertmanager receiver 配置示例
+
+在 Alertmanager 配置中配置 webhook receiver，并开启 send_resolved：
+
+~~~yaml
+route:
+  receiver: ops-webhook
+
+receivers:
+  - name: ops-webhook
+    webhook_configs:
+      - url: "http://YOUR_API_HOST:8000/webhooks/alertmanager"
+        send_resolved: true
+        max_alerts: 0
+~~~
+
+将 YOUR_API_HOST 替换为运行本项目 API 的实际主机地址；生产环境还应按部署环境配置 HTTPS、网络访问控制和 webhook 鉴权。修改配置后按实际部署方式校验并重载 Alertmanager。
+
+### 标签映射约定
+
+- 应用标识按顺序读取 appid、app_id、service；
+- 资源标识按顺序读取 instance、pod、container、namespace；
+- 告警名称读取 alertname；
+- 告警实例 source_id 使用 Alertmanager fingerprint 与 startsAt 组合，要求 firing/resolved 两次通知的这两个值保持一致。
+
+适配器仍可单独用于脚本或离线测试：parse_alertmanager_webhook(payload) 返回 alerts、resolved_source_ids 和逐条 errors。HTTP 接口内部直接调用该解析器，再由关联引擎完成处理与 SQLite 持久化。
+
 
 ## 事件关闭规则
 

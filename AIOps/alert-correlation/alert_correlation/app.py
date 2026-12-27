@@ -21,6 +21,7 @@ from pydantic import BaseModel, Field
 
 from .engine import CorrelationEngine
 from .models import Alert
+from .prometheus_webhook import parse_alertmanager_webhook
 
 
 class AlertRequest(BaseModel):
@@ -209,6 +210,79 @@ def create_app(
             engine = candidate_engine
             application.state.engine = engine
             return result
+
+
+    @application.post("/webhooks/alertmanager", status_code=202)
+    def receive_alertmanager_webhook(payload: dict[str, Any]) -> dict[str, Any]:
+        """Accept a native Alertmanager webhook and apply each valid alert."""
+        nonlocal engine
+        try:
+            batch = parse_alertmanager_webhook(payload)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+        with lock:
+            candidate_engine = copy.deepcopy(engine)
+            accepted_payloads: list[tuple[str, str]] = []
+            resolved_payloads: list[tuple[str, str]] = []
+            errors = list(batch.errors)
+            accepted = 0
+            duplicates = 0
+            resolved = 0
+
+            # Process firing records first so same-batch resolutions can match.
+            for alert in batch.alerts:
+                try:
+                    result = candidate_engine.process(alert)
+                    if result.action == "DUPLICATE":
+                        duplicates += 1
+                    else:
+                        accepted += 1
+                        accepted_payloads.append((
+                            alert.source_id,
+                            json.dumps(_alert_payload(alert), ensure_ascii=False),
+                        ))
+                except (TypeError, ValueError) as exc:
+                    errors.append(f"firing {alert.source_id}: {exc}")
+
+            for source_id in batch.resolved_source_ids:
+                try:
+                    resolved_at = datetime.now().astimezone()
+                    result = candidate_engine.resolve(source_id, resolved_at)
+                    if result["changed"]:
+                        resolved += 1
+                        resolved_payloads.append((source_id, resolved_at.isoformat()))
+                except KeyError:
+                    errors.append(f"resolved {source_id}: source_id not found")
+                except (TypeError, ValueError) as exc:
+                    errors.append(f"resolved {source_id}: {exc}")
+
+            try:
+                with db_connection() as connection:
+                    for source_id, alert_json in accepted_payloads:
+                        connection.execute(
+                            "INSERT INTO accepted_alerts(source_id, payload) VALUES (?, ?)",
+                            (source_id, alert_json),
+                        )
+                    for source_id, resolved_at in resolved_payloads:
+                        connection.execute(
+                            """
+                            INSERT OR IGNORE INTO resolved_alerts(source_id, resolved_at)
+                            VALUES (?, ?)
+                            """,
+                            (source_id, resolved_at),
+                        )
+            except sqlite3.Error as exc:
+                raise HTTPException(status_code=503, detail="webhook persistence failed") from exc
+
+            engine = candidate_engine
+            application.state.engine = engine
+            return {
+                "accepted": accepted,
+                "duplicates": duplicates,
+                "resolved": resolved,
+                "errors": errors,
+            }
 
     @application.get("/incidents")
     def list_incidents(
